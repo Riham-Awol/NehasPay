@@ -5,9 +5,10 @@ authorized payment-provider integrations: transaction ID lookups, receipt
 uploads with OCR extraction, a public developer API, usage billing and a
 business dashboard. Launch market: Ethiopia, then international.
 
-> **Status:** Phase 2 (authentication and multi-tenant business management)
-> complete. No payment verification is performed yet — see
-> [PROJECT_STATUS.md](./PROJECT_STATUS.md).
+> **Status:** Phase 4 (manual payment verification and transaction management)
+> complete on top of the Phase 3 provider framework. Live provider integrations
+> await authorization; the PaySure Sandbox provides clearly labelled test data —
+> see [PROJECT_STATUS.md](./PROJECT_STATUS.md) and [docs/VERIFICATION.md](./docs/VERIFICATION.md).
 
 ## Tech stack
 
@@ -78,23 +79,23 @@ sudo -u postgres createdb -O paysure paysure_test
 
 ## Commands
 
-| Command                             | Purpose                                                                     |
-| ----------------------------------- | --------------------------------------------------------------------------- |
-| `npm run dev`                       | Start the development server                                                |
-| `npm run build`                     | Production build                                                            |
-| `npm start`                         | Serve the production build                                                  |
-| `npm run lint` / `lint:fix`         | ESLint                                                                      |
-| `npm run format` / `format:check`   | Prettier (with Tailwind class sorting)                                      |
-| `npm run env:check`                 | Validate environment variables (prints names only)                          |
-| `npm run db:check`                  | Verify PostgreSQL connectivity and applied migrations                       |
-| `npm run db:migrate`                | Create/apply a migration in development (`prisma migrate dev`, interactive) |
-| `npm run db:deploy`                 | Apply pending migrations (`prisma migrate deploy`)                          |
-| `npm run db:seed`                   | Sync roles and permissions into the database (idempotent)                   |
-| `npm run db:reset`                  | Drop and recreate the dev database (destructive)                            |
-| `npm run db:generate` / `db:studio` | Regenerate Prisma Client / open Prisma Studio                               |
-| `npm test`                          | Integration tests — migrates, **wipes** and seeds `TEST_DATABASE_URL`       |
-| `npm run test:e2e`                  | Browser + HTTP end-to-end suite (run `npm run build` first)                 |
-| `npm run db:test:prepare`           | Migrate, wipe and seed the test database only                               |
+| Command                             | Purpose                                                                                        |
+| ----------------------------------- | ---------------------------------------------------------------------------------------------- |
+| `npm run dev`                       | Start the development server                                                                   |
+| `npm run build`                     | Production build                                                                               |
+| `npm start`                         | Serve the production build                                                                     |
+| `npm run lint` / `lint:fix`         | ESLint                                                                                         |
+| `npm run format` / `format:check`   | Prettier (with Tailwind class sorting)                                                         |
+| `npm run env:check`                 | Validate environment variables (prints names only)                                             |
+| `npm run db:check`                  | Verify PostgreSQL connectivity and applied migrations                                          |
+| `npm run db:migrate`                | Create/apply a migration in development (`prisma migrate dev`, interactive)                    |
+| `npm run db:deploy`                 | Apply pending migrations (`prisma migrate deploy`)                                             |
+| `npm run db:seed`                   | Sync roles and permissions into the database (idempotent)                                      |
+| `npm run db:reset`                  | Drop and recreate the dev database (destructive)                                               |
+| `npm run db:generate` / `db:studio` | Regenerate Prisma Client / open Prisma Studio                                                  |
+| `npm test`                          | Integration tests — migrates, **wipes** and seeds `TEST_DATABASE_URL`                          |
+| `npm run test:e2e`                  | Both E2E suites (run `npm run build` first); `test:e2e:auth` / `test:e2e:verification` run one |
+| `npm run db:test:prepare`           | Migrate, wipe and seed the test database only                                                  |
 
 ## Environment variables
 
@@ -102,21 +103,23 @@ Validated by `lib/env/schema.mjs` at server start (`instrumentation.js`) and by
 `npm run env:check`. Invalid configuration fails fast naming the variable — values are
 never printed.
 
-| Variable               | Required    | Description                                                                                           |
-| ---------------------- | ----------- | ----------------------------------------------------------------------------------------------------- |
-| `DATABASE_URL`         | yes         | PostgreSQL connection string                                                                          |
-| `AUTH_SECRET`          | yes         | ≥ 32 chars. HMAC key for session, email, reset and invitation tokens. Rotating it signs everyone out. |
-| `APP_ENV`              | no          | `development` \| `test` \| `staging` \| `production`. Staging and production require SMTP.            |
-| `MAIL_TRANSPORT`       | no          | `console` (default) \| `file` \| `memory` \| `smtp`                                                   |
-| `MAIL_FROM`            | no          | Sender address                                                                                        |
-| `MAIL_OUTBOX_DIR`      | no          | Folder used by the `file` transport (default `.mail-outbox`, git-ignored)                             |
-| `SMTP_URL`             | with `smtp` | `smtp://` or `smtps://` URL including credentials                                                     |
-| `TRUST_PROXY`          | no          | `true` only behind a reverse proxy that sets `X-Forwarded-For`                                        |
-| `REDIS_URL`            | no          | Shared rate-limit counters and BullMQ queues                                                          |
-| `LOG_LEVEL`            | no          | `debug` \| `info` \| `warn` \| `error`                                                                |
-| `NEXT_PUBLIC_APP_URL`  | no          | Public base URL, used in email links (inlined at build time)                                          |
-| `NEXT_PUBLIC_APP_NAME` | no          | Display name                                                                                          |
-| `TEST_DATABASE_URL`    | for tests   | Dedicated test database (wiped on every test run)                                                     |
+| Variable                  | Required    | Description                                                                                           |
+| ------------------------- | ----------- | ----------------------------------------------------------------------------------------------------- |
+| `DATABASE_URL`            | yes         | PostgreSQL connection string                                                                          |
+| `AUTH_SECRET`             | yes         | ≥ 32 chars. HMAC key for session, email, reset and invitation tokens. Rotating it signs everyone out. |
+| `APP_ENV`                 | no          | `development` \| `test` \| `staging` \| `production`. Staging and production require SMTP.            |
+| `MAIL_TRANSPORT`          | no          | `console` (default) \| `file` \| `memory` \| `smtp`                                                   |
+| `MAIL_FROM`               | no          | Sender address                                                                                        |
+| `MAIL_OUTBOX_DIR`         | no          | Folder used by the `file` transport (default `.mail-outbox`, git-ignored)                             |
+| `SMTP_URL`                | with `smtp` | `smtp://` or `smtps://` URL including credentials                                                     |
+| `TRUST_PROXY`             | no          | `true` only behind a reverse proxy that sets `X-Forwarded-For`                                        |
+| `REDIS_URL`               | no          | Shared rate-limit counters and BullMQ queues                                                          |
+| `LOG_LEVEL`               | no          | `debug` \| `info` \| `warn` \| `error`                                                                |
+| `NEXT_PUBLIC_APP_URL`     | no          | Public base URL, used in email links (inlined at build time)                                          |
+| `NEXT_PUBLIC_APP_NAME`    | no          | Display name                                                                                          |
+| `ENABLE_SANDBOX_PROVIDER` | no          | `true` / `false`. Default: enabled unless `APP_ENV=production`                                        |
+| `PROVIDER_TIMEOUT_MS`     | no          | Provider call timeout in ms (default 10000)                                                           |
+| `TEST_DATABASE_URL`       | for tests   | Dedicated test database (wiped on every test run)                                                     |
 
 `NODE_ENV` is set by Next.js. Only `NEXT_PUBLIC_*` values reach the browser;
 `lib/env/index.js` is `server-only`, so secrets cannot be bundled client-side.
@@ -128,9 +131,10 @@ app/
   (marketing)/      Landing page, legal placeholders
   (auth)/           /login, /forgot-password, /reset-password, /verify-email, /invite/[token]
   (onboarding)/     /register (8-step wizard), /onboarding (create another business)
-  dashboard/        Overview, business profile, team, roles, settings, account, audit log,
+  dashboard/        Overview metrics, verifications (form, history, detail), providers,
+                    business profile, team, roles, settings, account, audit log,
                     and placeholders for later modules
-  api/              /health, /business, /team (session-authenticated, RBAC-guarded)
+  api/              /health, /business, /team, /verifications/export (RBAC-guarded)
 middleware.js       Optimistic redirect to /login when there is no session cookie
 components/
   ui/               shadcn/ui primitives (button, card, dialog, select, table, sheet, …)
@@ -147,17 +151,21 @@ lib/
   security/         Argon2id, token HMAC, rate limiting, request metadata
   mail/             Mail transports and templates
   validation/       Zod schemas shared by client and server
+  providers/        Provider catalogue and validation rules (client-safe)
+  export/           CSV and PDF exporters
   env/ config/ queue/ utils/
-services/           Domain logic: auth, session, tenant, business, team, audit, health
+services/           Domain logic: auth, session, tenant, business, team, audit, health,
+                    verification, transactions, providers/ (adapters + registry)
 prisma/             schema.prisma, migrations, seed (roles and permissions)
 tests/
-  integration/      Vitest suites (auth, sessions, tenant isolation, RBAC)
-  e2e/run.cjs       Playwright + HTTP end-to-end suite
+  integration/      Vitest suites (auth, sessions, tenant isolation, RBAC, verification)
+  e2e/              Playwright + HTTP suites (run.cjs, verification.cjs, harness.cjs)
 docs/               Architecture, development and security guides
 ```
 
 More detail: [docs/ARCHITECTURE.md](./docs/ARCHITECTURE.md),
-[docs/SECURITY.md](./docs/SECURITY.md), [docs/DEVELOPMENT.md](./docs/DEVELOPMENT.md).
+[docs/SECURITY.md](./docs/SECURITY.md), [docs/VERIFICATION.md](./docs/VERIFICATION.md),
+[docs/DEVELOPMENT.md](./docs/DEVELOPMENT.md).
 
 ## Adding shadcn/ui components
 

@@ -95,3 +95,15 @@ and user agent. A database trigger rejects any UPDATE that changes audit content
   invalidates outstanding email/reset/invite links.
 - `lib/env` is `server-only`; only `NEXT_PUBLIC_*` values reach the browser.
 - Passwords are never logged, echoed back to forms, or included in audit metadata.
+
+## Payment verification integrity
+
+See [VERIFICATION.md](./VERIFICATION.md). In summary, enforced by PostgreSQL triggers in
+addition to application code:
+
+- `verification_attempts` and `transaction_review_actions` are immutable / append-only.
+- `payment_transactions.status = 'VERIFIED'` requires `verified_attempt_id` to reference a
+  `VERIFIED` attempt of the same transaction; a verified transaction can't be downgraded.
+- Manual review has no verify action; review state is separate from provider status.
+- Exports require `verifications:export`, are rate-limited, audited and protected against
+  CSV formula injection.

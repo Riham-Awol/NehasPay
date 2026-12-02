@@ -26,8 +26,10 @@
     "db:seed": "node prisma/seed.mjs",
     "test": "vitest run",
     "test:watch": "vitest",
-    "test:e2e": "node tests/e2e/run.cjs",
-    "db:test:prepare": "node scripts/prepare-test-db.mjs"
+    "test:e2e": "node tests/e2e/run.cjs && node tests/e2e/verification.cjs",
+    "db:test:prepare": "node scripts/prepare-test-db.mjs",
+    "test:e2e:auth": "node tests/e2e/run.cjs",
+    "test:e2e:verification": "node tests/e2e/verification.cjs"
   },
   "dependencies": {
     "@node-rs/argon2": "^2.0.2",
@@ -48,6 +50,7 @@
     "lucide-react": "^1.86.0",
     "next": "^15.5.29",
     "nodemailer": "^10.6.2",
+    "pdf-lib": "^1.17.1",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
     "recharts": "^3.11.3",

@@ -3,11 +3,11 @@
 import { ChevronRight } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { dashboardRoutes } from "@/lib/config/navigation";
+import { dashboardRoutes, routeForPath } from "@/lib/config/navigation";
 
 export function Breadcrumbs() {
   const pathname = usePathname();
-  const current = dashboardRoutes[pathname];
+  const current = routeForPath(pathname);
   const parent = current?.parent ? dashboardRoutes[current.parent] : null;
   const isRoot = pathname === "/dashboard";
 

@@ -2,6 +2,7 @@
 //
 // Phase 1: foundation (users, tenants, audit log)
 // Phase 2: authentication, sessions, tokens, businesses, RBAC, invitations
+// Phase 3/4: provider verification, transactions, attempts, manual review
 //
 // Conventions:
 //   • cuid() string ids, created_at/updated_at on every mutable table
@@ -77,6 +78,55 @@ enum InvitationStatus {
   REVOKED
 }
 
+/// Outcome of one verification attempt.
+enum VerificationOutcome {
+  VERIFIED // provider confirmed: completed, amount, currency and receiver match
+  MISMATCH // provider found a completed payment but details differ
+  NOT_FOUND // provider has no such transaction
+  FAILED // provider reports the payment failed or was reversed
+  PENDING // provider reports the payment is not yet settled
+  PROVIDER_ERROR // provider could not be reached / returned an error
+  DUPLICATE // not processed: transaction already verified or being processed
+}
+
+/// Current state of a payment transaction (derived from its attempts).
+enum TransactionStatus {
+  VERIFIED
+  MISMATCH
+  NOT_FOUND
+  FAILED
+  PENDING
+  PROVIDER_ERROR
+}
+
+enum ProviderEnvironment {
+  SANDBOX
+  LIVE
+}
+
+enum AttemptSource {
+  MANUAL
+  RECHECK
+  API
+}
+
+enum ReviewState {
+  NONE
+  FLAGGED
+  REJECTED
+}
+
+/// Manual review actions. There is deliberately no action that verifies a
+/// payment: VERIFIED can only come from a provider-confirmed attempt.
+enum ReviewActionType {
+  NOTE
+  FLAG
+  UNFLAG
+  REJECT
+  REOPEN
+  RECHECK
+}
+
 // ─── Identity ───────────────────────────────────────────────────────────────
 
 model User {
@@ -95,14 +145,16 @@ model User {
   createdAt           DateTime   @default(now()) @map("created_at")
   updatedAt           DateTime   @updatedAt @map("updated_at")
 
-  sessions            Session[]
-  memberships         Membership[]
-  auditLogs           AuditLog[]
-  emailTokens         EmailVerificationToken[]
-  passwordResetTokens PasswordResetToken[]
-  invitationsSent     Invitation[]             @relation("InvitationInviter")
-  invitationsAccepted Invitation[]             @relation("InvitationAcceptor")
-  businessesCreated   Business[]               @relation("BusinessCreator")
+  sessions                 Session[]
+  memberships              Membership[]
+  auditLogs                AuditLog[]
+  emailTokens              EmailVerificationToken[]
+  passwordResetTokens      PasswordResetToken[]
+  invitationsSent          Invitation[]              @relation("InvitationInviter")
+  invitationsAccepted      Invitation[]              @relation("InvitationAcceptor")
+  businessesCreated        Business[]                @relation("BusinessCreator")
+  verificationAttempts     VerificationAttempt[]
+  transactionReviewActions TransactionReviewAction[]
 
   @@map("users")
 }
@@ -233,12 +285,15 @@ model Business {
   createdAt    DateTime       @default(now()) @map("created_at")
   updatedAt    DateTime       @updatedAt @map("updated_at")
 
-  createdBy         User?              @relation("BusinessCreator", fields: [createdById], references: [id], onDelete: SetNull)
+  createdBy         User?                     @relation("BusinessCreator", fields: [createdById], references: [id], onDelete: SetNull)
   memberships       Membership[]
   invitations       Invitation[]
   receivingAccounts ReceivingAccount[]
   auditLogs         AuditLog[]
   sessions          Session[]
+  transactions      PaymentTransaction[]
+  attempts          VerificationAttempt[]
+  reviewActions     TransactionReviewAction[]
 
   @@index([status])
   @@map("businesses")
@@ -297,10 +352,129 @@ model ReceivingAccount {
   createdAt     DateTime             @default(now()) @map("created_at")
   updatedAt     DateTime             @updatedAt @map("updated_at")
 
-  business Business @relation(fields: [businessId], references: [id], onDelete: Cascade)
+  business     Business             @relation(fields: [businessId], references: [id], onDelete: Cascade)
+  transactions PaymentTransaction[]
 
   @@index([businessId])
   @@map("receiving_accounts")
+}
+
+// ─── Payment verification ───────────────────────────────────────────────────
+
+/// One customer payment a business wants confirmed, identified by
+/// (business, provider, provider transaction reference). Holds the latest
+/// expectations and the facts confirmed by the provider (null = unavailable).
+model PaymentTransaction {
+  id                   String              @id @default(cuid())
+  businessId           String              @map("business_id")
+  providerCode         String              @map("provider_code")
+  environment          ProviderEnvironment
+  transactionReference String              @map("transaction_reference")
+  status               TransactionStatus
+
+  // Expectations submitted by the business (latest submission)
+  expectedAmount             Decimal @map("expected_amount") @db.Decimal(18, 2)
+  currency                   String  @db.Char(3)
+  expectedReceivingAccountId String? @map("expected_receiving_account_id")
+  expectedReceiverAccount    String  @map("expected_receiver_account")
+  externalOrderId            String? @map("external_order_id")
+  customerReference          String? @map("customer_reference")
+
+  // Facts confirmed by the provider (null when the provider did not supply them)
+  providerStatus      String?   @map("provider_status")
+  actualAmount        Decimal?  @map("actual_amount") @db.Decimal(18, 2)
+  actualCurrency      String?   @map("actual_currency") @db.Char(3)
+  paidAt              DateTime? @map("paid_at")
+  receiverAccount     String?   @map("receiver_account")
+  receiverName        String?   @map("receiver_name")
+  payerName           String?   @map("payer_name")
+  providerEvidenceRef String?   @map("provider_evidence_ref")
+  amountMatch         Boolean?  @map("amount_match")
+  currencyMatch       Boolean?  @map("currency_match")
+  receiverMatch       Boolean?  @map("receiver_match")
+
+  /// Must reference a VERIFIED attempt of this transaction when status = VERIFIED (DB trigger).
+  verifiedAttemptId     String?     @unique @map("verified_attempt_id")
+  verifiedAt            DateTime?   @map("verified_at")
+  attemptCount          Int         @default(0) @map("attempt_count")
+  duplicateAttemptCount Int         @default(0) @map("duplicate_attempt_count")
+  reviewState           ReviewState @default(NONE) @map("review_state")
+  /// Short-lived claim that serialises provider processing of this transaction.
+  processingLockUntil   DateTime?   @map("processing_lock_until")
+  lastCheckedAt         DateTime?   @map("last_checked_at")
+  createdAt             DateTime    @default(now()) @map("created_at")
+  updatedAt             DateTime    @updatedAt @map("updated_at")
+
+  business                 Business                  @relation(fields: [businessId], references: [id], onDelete: Cascade)
+  expectedReceivingAccount ReceivingAccount?         @relation(fields: [expectedReceivingAccountId], references: [id], onDelete: SetNull)
+  attempts                 VerificationAttempt[]
+  reviewActions            TransactionReviewAction[]
+
+  @@unique([businessId, providerCode, transactionReference])
+  @@index([businessId, createdAt])
+  @@index([businessId, status])
+  @@index([businessId, externalOrderId])
+  @@map("payment_transactions")
+}
+
+/// Immutable record of every verification attempt (DB trigger blocks UPDATE/DELETE).
+model VerificationAttempt {
+  id            String              @id @default(cuid())
+  businessId    String              @map("business_id")
+  transactionId String              @map("transaction_id")
+  submittedById String?             @map("submitted_by_id")
+  source        AttemptSource
+  outcome       VerificationOutcome
+  reason        String
+
+  // Snapshot of what was submitted
+  expectedAmount          Decimal @map("expected_amount") @db.Decimal(18, 2)
+  currency                String  @db.Char(3)
+  expectedReceiverAccount String  @map("expected_receiver_account")
+  externalOrderId         String? @map("external_order_id")
+  customerReference       String? @map("customer_reference")
+
+  // Snapshot of what the provider returned
+  providerStatus      String?   @map("provider_status")
+  actualAmount        Decimal?  @map("actual_amount") @db.Decimal(18, 2)
+  actualCurrency      String?   @map("actual_currency") @db.Char(3)
+  paidAt              DateTime? @map("paid_at")
+  receiverAccount     String?   @map("receiver_account")
+  providerEvidenceRef String?   @map("provider_evidence_ref")
+  providerErrorCode   String?   @map("provider_error_code")
+  providerLatencyMs   Int?      @map("provider_latency_ms")
+  checks              Json?
+  createdAt           DateTime  @default(now()) @map("created_at")
+
+  business    Business           @relation(fields: [businessId], references: [id], onDelete: Cascade)
+  transaction PaymentTransaction @relation(fields: [transactionId], references: [id], onDelete: Cascade)
+  submittedBy User?              @relation(fields: [submittedById], references: [id], onDelete: SetNull)
+
+  @@index([businessId, createdAt])
+  @@index([businessId, outcome])
+  @@index([transactionId, createdAt])
+  @@map("verification_attempts")
+}
+
+/// Append-only log of manual review actions on a transaction.
+model TransactionReviewAction {
+  id            String           @id @default(cuid())
+  businessId    String           @map("business_id")
+  transactionId String           @map("transaction_id")
+  actorUserId   String?          @map("actor_user_id")
+  action        ReviewActionType
+  note          String?
+  fromState     ReviewState      @map("from_state")
+  toState       ReviewState      @map("to_state")
+  createdAt     DateTime         @default(now()) @map("created_at")
+
+  business    Business           @relation(fields: [businessId], references: [id], onDelete: Cascade)
+  transaction PaymentTransaction @relation(fields: [transactionId], references: [id], onDelete: Cascade)
+  actor       User?              @relation(fields: [actorUserId], references: [id], onDelete: SetNull)
+
+  @@index([transactionId, createdAt])
+  @@index([businessId, createdAt])
+  @@map("transaction_review_actions")
 }
 
 // ─── Audit trail ────────────────────────────────────────────────────────────

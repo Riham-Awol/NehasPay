@@ -11,6 +11,10 @@ import {
   YAxis,
 } from "recharts";
 
+// SVG presentation attributes don't resolve CSS variables, so the chart uses
+// concrete colours matching the --chart-1 / --chart-2 / --border tokens.
+const COLORS = { verified: "#2f5fe0", failed: "#d4483b", grid: "#e4e8ef", axis: "#6b7385" };
+
 /**
  * Verification volume over time.
  * @param {{ data: Array<{ date: string, verified: number, failed: number }> }} props
@@ -35,23 +39,23 @@ export function VerificationTrendChart({ data = [] }) {
         <AreaChart data={data} margin={{ top: 8, right: 8, left: -16, bottom: 0 }}>
           <defs>
             <linearGradient id="fillVerified" x1="0" y1="0" x2="0" y2="1">
-              <stop offset="0%" stopColor="var(--chart-1)" stopOpacity={0.25} />
-              <stop offset="100%" stopColor="var(--chart-1)" stopOpacity={0} />
+              <stop offset="0%" stopColor={COLORS.verified} stopOpacity={0.25} />
+              <stop offset="100%" stopColor={COLORS.verified} stopOpacity={0} />
             </linearGradient>
           </defs>
-          <CartesianGrid vertical={false} stroke="var(--border)" />
+          <CartesianGrid vertical={false} stroke={COLORS.grid} />
           <XAxis
             dataKey="date"
             tickLine={false}
             axisLine={false}
             fontSize={12}
-            stroke="var(--muted-foreground)"
+            stroke={COLORS.axis}
           />
           <YAxis
             tickLine={false}
             axisLine={false}
             fontSize={12}
-            stroke="var(--muted-foreground)"
+            stroke={COLORS.axis}
             allowDecimals={false}
           />
           <Tooltip
@@ -62,18 +66,20 @@ export function VerificationTrendChart({ data = [] }) {
             }}
           />
           <Area
+            isAnimationActive={false}
             type="monotone"
             dataKey="verified"
             name="Verified"
-            stroke="var(--chart-1)"
+            stroke={COLORS.verified}
             strokeWidth={2}
             fill="url(#fillVerified)"
           />
           <Area
+            isAnimationActive={false}
             type="monotone"
             dataKey="failed"
             name="Failed"
-            stroke="var(--chart-2)"
+            stroke={COLORS.failed}
             strokeWidth={2}
             fill="transparent"
           />

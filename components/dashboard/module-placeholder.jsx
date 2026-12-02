@@ -16,7 +16,7 @@ export function ModulePlaceholder({ href, description, capabilities = [] }) {
       <PageHeader
         title={route?.title ?? "Coming soon"}
         description={description}
-        actions={route?.phase ? <Badge variant="brand">Planned · Phase {route.phase}</Badge> : null}
+        actions={route?.phase ? <Badge variant="brand">Planned</Badge> : null}
       />
       <EmptyState
         icon={Icon}
