@@ -3,19 +3,22 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
-import { dashboardNav } from "@/lib/config/navigation";
+import { navForPermissions } from "@/lib/config/navigation";
 import { cn } from "@/lib/utils";
 
 function isActive(pathname, href) {
-  return href === "/dashboard" ? pathname === href : pathname.startsWith(href);
+  return href === "/dashboard"
+    ? pathname === href
+    : pathname === href || pathname.startsWith(`${href}/`);
 }
 
-export function SidebarNav({ collapsed = false }) {
+export function SidebarNav({ collapsed = false, permissions = [] }) {
   const pathname = usePathname();
+  const sections = navForPermissions(permissions);
 
   return (
     <nav aria-label="Dashboard" className="flex flex-col gap-6">
-      {dashboardNav.map((section) => (
+      {sections.map((section) => (
         <div key={section.title}>
           <p
             className={cn(

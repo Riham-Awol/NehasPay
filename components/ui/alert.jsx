@@ -10,6 +10,7 @@ const alertVariants = cva(
         info: "border-brand/20 bg-brand-soft/60 text-navy-900 [&>svg]:text-brand",
         warning: "border-warning/40 bg-warning/10 text-warning-foreground",
         destructive: "border-destructive/30 bg-destructive/5 text-destructive",
+        success: "border-success/30 bg-success/8 text-navy-900 [&>svg]:text-success",
       },
     },
     defaultVariants: { variant: "default" },

@@ -5,22 +5,26 @@ authorized payment-provider integrations: transaction ID lookups, receipt
 uploads with OCR extraction, a public developer API, usage billing and a
 business dashboard. Launch market: Ethiopia, then international.
 
-> **Status:** Phase 1 (foundation) complete. No payment verification is
-> performed yet — see [PROJECT_STATUS.md](./PROJECT_STATUS.md).
+> **Status:** Phase 2 (authentication and multi-tenant business management)
+> complete. No payment verification is performed yet — see
+> [PROJECT_STATUS.md](./PROJECT_STATUS.md).
 
 ## Tech stack
 
-| Concern        | Choice                                                      |
-| -------------- | ----------------------------------------------------------- |
-| Framework      | Next.js 15 (App Router), React 19 — **JavaScript/JSX only** |
-| Styling        | Tailwind CSS 4, shadcn/ui (new-york, JSX), Radix primitives |
-| Icons / charts | Lucide, Recharts                                            |
-| Database       | PostgreSQL 16 + Prisma ORM 6                                |
-| Validation     | Zod (env, forms, server actions)                            |
-| Auth (Phase 2) | Auth.js v5 — schema and config prepared                     |
-| Queues         | Redis + BullMQ — connection and queue registry prepared     |
-| Fonts          | Geist Sans / Geist Mono (self-hosted, no network at build)  |
-| Quality        | ESLint 9 (flat config, `next/core-web-vitals`), Prettier    |
+| Concern        | Choice                                                                                             |
+| -------------- | -------------------------------------------------------------------------------------------------- |
+| Framework      | Next.js 15 (App Router), React 19 — **JavaScript/JSX only**                                        |
+| Styling        | Tailwind CSS 4, shadcn/ui (new-york, JSX), Radix primitives                                        |
+| Icons / charts | Lucide, Recharts                                                                                   |
+| Database       | PostgreSQL 16 + Prisma ORM 6                                                                       |
+| Validation     | Zod (env, forms, server actions, services)                                                         |
+| Authentication | Database sessions, Argon2id, email verification, RBAC — see [docs/SECURITY.md](./docs/SECURITY.md) |
+| Rate limiting  | Redis (shared) with in-memory fallback                                                             |
+| Email          | Nodemailer SMTP; console / file / memory transports for development and tests                      |
+| Queues         | Redis + BullMQ — connection and queue registry prepared                                            |
+| Tests          | Vitest integration tests on real PostgreSQL; Playwright end-to-end suite                           |
+| Fonts          | Geist Sans / Geist Mono (self-hosted)                                                              |
+| Quality        | ESLint 9 (flat config, `next/core-web-vitals`), Prettier                                           |
 
 ## Quick start
 
@@ -35,23 +39,30 @@ npm install
 cp .env.example .env
 ```
 
-Edit `.env` and set `DATABASE_URL` (and `AUTH_SECRET`, e.g. `openssl rand -base64 32`).
+Edit `.env`: set `DATABASE_URL`, `AUTH_SECRET` (`openssl rand -base64 32`) and, to run the
+tests, `TEST_DATABASE_URL` (a separate database whose name contains `test`).
 
 ```bash
 npm run env:check
 ```
 
 ```bash
-npm run db:migrate
+npm run db:deploy
+```
+
+```bash
+npm run db:seed
 ```
 
 ```bash
 npm run dev
 ```
 
-Open http://localhost:3000. Health check: http://localhost:3000/api/health.
+Open http://localhost:3000 and choose **Get started**. With `MAIL_TRANSPORT=console` the
+verification link is printed in the server log; with `MAIL_TRANSPORT=file` each email is
+written as JSON to `.mail-outbox/`. Health check: http://localhost:3000/api/health.
 
-### Creating a local database
+### Creating local databases
 
 ```bash
 sudo -u postgres psql -c "CREATE ROLE paysure WITH LOGIN PASSWORD 'choose-a-password' CREATEDB;"
@@ -61,92 +72,105 @@ sudo -u postgres psql -c "CREATE ROLE paysure WITH LOGIN PASSWORD 'choose-a-pass
 sudo -u postgres createdb -O paysure paysure_dev
 ```
 
+```bash
+sudo -u postgres createdb -O paysure paysure_test
+```
+
 ## Commands
 
-| Command                | Purpose                                                          |
-| ---------------------- | ---------------------------------------------------------------- |
-| `npm run dev`          | Start the development server                                     |
-| `npm run build`        | Production build                                                 |
-| `npm start`            | Serve the production build                                       |
-| `npm run lint`         | ESLint                                                           |
-| `npm run lint:fix`     | ESLint with autofix                                              |
-| `npm run format`       | Prettier (with Tailwind class sorting)                           |
-| `npm run format:check` | Verify formatting (CI)                                           |
-| `npm run env:check`    | Validate environment variables (prints names only)               |
-| `npm run db:check`     | Verify PostgreSQL connectivity and applied migrations            |
-| `npm run db:migrate`   | Create/apply a migration in development (`prisma migrate dev`)   |
-| `npm run db:deploy`    | Apply pending migrations in production (`prisma migrate deploy`) |
-| `npm run db:reset`     | Drop and recreate the dev database (destructive)                 |
-| `npm run db:generate`  | Regenerate Prisma Client                                         |
-| `npm run db:studio`    | Open Prisma Studio                                               |
+| Command                             | Purpose                                                                     |
+| ----------------------------------- | --------------------------------------------------------------------------- |
+| `npm run dev`                       | Start the development server                                                |
+| `npm run build`                     | Production build                                                            |
+| `npm start`                         | Serve the production build                                                  |
+| `npm run lint` / `lint:fix`         | ESLint                                                                      |
+| `npm run format` / `format:check`   | Prettier (with Tailwind class sorting)                                      |
+| `npm run env:check`                 | Validate environment variables (prints names only)                          |
+| `npm run db:check`                  | Verify PostgreSQL connectivity and applied migrations                       |
+| `npm run db:migrate`                | Create/apply a migration in development (`prisma migrate dev`, interactive) |
+| `npm run db:deploy`                 | Apply pending migrations (`prisma migrate deploy`)                          |
+| `npm run db:seed`                   | Sync roles and permissions into the database (idempotent)                   |
+| `npm run db:reset`                  | Drop and recreate the dev database (destructive)                            |
+| `npm run db:generate` / `db:studio` | Regenerate Prisma Client / open Prisma Studio                               |
+| `npm test`                          | Integration tests — migrates, **wipes** and seeds `TEST_DATABASE_URL`       |
+| `npm run test:e2e`                  | Browser + HTTP end-to-end suite (run `npm run build` first)                 |
+| `npm run db:test:prepare`           | Migrate, wipe and seed the test database only                               |
 
 ## Environment variables
 
 Validated by `lib/env/schema.mjs` at server start (`instrumentation.js`) and by
-`npm run env:check`. Invalid configuration fails fast with the variable name —
-values are never printed.
+`npm run env:check`. Invalid configuration fails fast naming the variable — values are
+never printed.
 
-| Variable               | Required      | Description                                             |
-| ---------------------- | ------------- | ------------------------------------------------------- |
-| `DATABASE_URL`         | yes           | PostgreSQL connection string (`postgresql://…`)         |
-| `AUTH_SECRET`          | in production | ≥ 32 chars; signs Auth.js sessions                      |
-| `AUTH_URL`             | no            | Canonical app URL for Auth.js callbacks                 |
-| `REDIS_URL`            | no (Phase 1)  | `redis://` or `rediss://`; enables BullMQ queues        |
-| `LOG_LEVEL`            | no            | `debug` \| `info` \| `warn` \| `error` (default `info`) |
-| `NEXT_PUBLIC_APP_URL`  | no            | Public base URL (default `http://localhost:3000`)       |
-| `NEXT_PUBLIC_APP_NAME` | no            | Display name (default `PaySure`)                        |
+| Variable               | Required    | Description                                                                                           |
+| ---------------------- | ----------- | ----------------------------------------------------------------------------------------------------- |
+| `DATABASE_URL`         | yes         | PostgreSQL connection string                                                                          |
+| `AUTH_SECRET`          | yes         | ≥ 32 chars. HMAC key for session, email, reset and invitation tokens. Rotating it signs everyone out. |
+| `APP_ENV`              | no          | `development` \| `test` \| `staging` \| `production`. Staging and production require SMTP.            |
+| `MAIL_TRANSPORT`       | no          | `console` (default) \| `file` \| `memory` \| `smtp`                                                   |
+| `MAIL_FROM`            | no          | Sender address                                                                                        |
+| `MAIL_OUTBOX_DIR`      | no          | Folder used by the `file` transport (default `.mail-outbox`, git-ignored)                             |
+| `SMTP_URL`             | with `smtp` | `smtp://` or `smtps://` URL including credentials                                                     |
+| `TRUST_PROXY`          | no          | `true` only behind a reverse proxy that sets `X-Forwarded-For`                                        |
+| `REDIS_URL`            | no          | Shared rate-limit counters and BullMQ queues                                                          |
+| `LOG_LEVEL`            | no          | `debug` \| `info` \| `warn` \| `error`                                                                |
+| `NEXT_PUBLIC_APP_URL`  | no          | Public base URL, used in email links (inlined at build time)                                          |
+| `NEXT_PUBLIC_APP_NAME` | no          | Display name                                                                                          |
+| `TEST_DATABASE_URL`    | for tests   | Dedicated test database (wiped on every test run)                                                     |
 
 `NODE_ENV` is set by Next.js. Only `NEXT_PUBLIC_*` values reach the browser;
-`lib/env/index.js` is `server-only` so secrets cannot be bundled client-side.
+`lib/env/index.js` is `server-only`, so secrets cannot be bundled client-side.
 
 ## Project structure
 
 ```
 app/
-  (marketing)/          Landing page, legal placeholders (public site layout)
-  (auth)/               /login, /register (split-screen auth layout)
-  dashboard/            Dashboard shell, overview, module pages, loading/error/not-found
-  api/health/           GET /api/health — DB + Redis readiness probe
-  layout.jsx            Root layout (fonts, metadata, skip link, providers)
-  loading.jsx error.jsx global-error.jsx not-found.jsx
+  (marketing)/      Landing page, legal placeholders
+  (auth)/           /login, /forgot-password, /reset-password, /verify-email, /invite/[token]
+  (onboarding)/     /register (8-step wizard), /onboarding (create another business)
+  dashboard/        Overview, business profile, team, roles, settings, account, audit log,
+                    and placeholders for later modules
+  api/              /health, /business, /team (session-authenticated, RBAC-guarded)
+middleware.js       Optimistic redirect to /login when there is no session cookie
 components/
-  ui/                   shadcn/ui primitives (button, card, input, sheet, dropdown, …)
-  layout/               Marketing header (with mobile menu) and footer
-  dashboard/            Sidebar, topbar, breadcrumbs, stat/chart cards, placeholders
-  forms/                Form fields, password field, submit button, login/register forms
-  marketing/            Landing page sections
-  auth/                 Auth page header
-  shared/               Logo, empty / error / loading states, page header
+  ui/               shadcn/ui primitives (button, card, dialog, select, table, sheet, …)
+  layout/           Marketing header and footer
+  dashboard/        Shell, sidebar, business switcher, user menu, cards
+  onboarding/       Multi-step wizard, stepper, step components
+  forms/            Form fields, inline actions, auth forms
+  business/ team/ account/   Feature components for dashboard pages
+  marketing/ auth/ shared/   Landing sections, auth header, empty/error/forbidden states
 lib/
-  db/                   Prisma client singleton
-  env/                  Zod environment schema + validated server/public env
-  auth/                 Auth.js config prep, RBAC permissions, session helper, server actions
-  validation/           Zod schemas shared by client and server
-  queue/                Redis connection + BullMQ queue registry
-  config/               Site config and navigation (single source for menus)
-  utils/                cn(), formatting helpers
-services/               Server-side domain services (health checks)
-hooks/                  useMediaQuery, useSidebar
-types/                  JSDoc typedefs (no TypeScript)
-prisma/                 schema.prisma + migrations
-scripts/                env and DB check CLIs
-docs/                   Architecture and development guides
+  actions/          Server actions (thin wrappers over services)
+  auth/             Session cookies, RBAC wrappers, guards, permission catalogue
+  db/               Prisma client + tenant-scoped client (tenant.js)
+  security/         Argon2id, token HMAC, rate limiting, request metadata
+  mail/             Mail transports and templates
+  validation/       Zod schemas shared by client and server
+  env/ config/ queue/ utils/
+services/           Domain logic: auth, session, tenant, business, team, audit, health
+prisma/             schema.prisma, migrations, seed (roles and permissions)
+tests/
+  integration/      Vitest suites (auth, sessions, tenant isolation, RBAC)
+  e2e/run.cjs       Playwright + HTTP end-to-end suite
+docs/               Architecture, development and security guides
 ```
 
 More detail: [docs/ARCHITECTURE.md](./docs/ARCHITECTURE.md),
-[docs/DEVELOPMENT.md](./docs/DEVELOPMENT.md).
+[docs/SECURITY.md](./docs/SECURITY.md), [docs/DEVELOPMENT.md](./docs/DEVELOPMENT.md).
 
 ## Adding shadcn/ui components
 
 `components.json` is configured for JSX (`"tsx": false`):
 
 ```bash
-npx shadcn@latest add dialog
+npx shadcn@latest add tabs
 ```
 
 ## Security notes
 
 - `.env*` files are git-ignored (except `.env.example`). Never commit secrets.
+- Authentication, tenant isolation and RBAC are documented in [docs/SECURITY.md](./docs/SECURITY.md).
 - Security headers (`X-Frame-Options`, `nosniff`, `Referrer-Policy`, `Permissions-Policy`) are set in `next.config.mjs`.
-- The health endpoint returns status/latency only — no hostnames, connection strings or stack traces.
+- The health endpoint returns status and latency only — no hostnames, connection strings or stack traces.
 - Error boundaries show a digest reference, never raw error messages.

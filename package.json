@@ -2,6 +2,7 @@
   "name": "paysure",
   "version": "0.1.0",
   "private": true,
+  "type": "module",
   "description": "PaySure — multi-tenant payment verification SaaS platform",
   "engines": {
     "node": ">=20.9.0"
@@ -21,9 +22,15 @@
     "db:reset": "prisma migrate reset",
     "db:studio": "prisma studio",
     "db:check": "node scripts/check-db.mjs",
-    "postinstall": "prisma generate"
+    "postinstall": "prisma generate",
+    "db:seed": "node prisma/seed.mjs",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "test:e2e": "node tests/e2e/run.cjs",
+    "db:test:prepare": "node scripts/prepare-test-db.mjs"
   },
   "dependencies": {
+    "@node-rs/argon2": "^2.0.2",
     "@prisma/client": "^6.19.3",
     "@radix-ui/react-avatar": "^1.3.1",
     "@radix-ui/react-checkbox": "^1.4.1",
@@ -40,6 +47,7 @@
     "ioredis": "^5.11.1",
     "lucide-react": "^1.86.0",
     "next": "^15.5.29",
+    "nodemailer": "^10.6.2",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
     "recharts": "^3.11.3",
@@ -57,6 +65,10 @@
     "prettier-plugin-tailwindcss": "^0.8.1",
     "prisma": "^6.19.3",
     "tailwindcss": "^4.3.5",
-    "tw-animate-css": "^1.4.0"
+    "tw-animate-css": "^1.4.0",
+    "vitest": "^3.2.7"
+  },
+  "prisma": {
+    "seed": "node prisma/seed.mjs"
   }
 }

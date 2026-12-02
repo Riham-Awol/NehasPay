@@ -1,6 +1,6 @@
 "use client";
 
-import { LogIn, LogOut, Settings, User } from "lucide-react";
+import { LogOut, UserCircle } from "lucide-react";
 import Link from "next/link";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import {
@@ -11,9 +11,10 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+import { logoutAction } from "@/lib/actions/auth.actions";
 import { initials } from "@/lib/utils";
 
-/** @param {{ user: { name?: string, email?: string } | null }} props */
+/** @param {{ user: { name: string, email: string } }} props */
 export function UserMenu({ user }) {
   return (
     <DropdownMenu>
@@ -22,43 +23,28 @@ export function UserMenu({ user }) {
         aria-label="Account menu"
       >
         <Avatar className="size-9">
-          <AvatarFallback>
-            {user ? initials(user.name) : <User className="size-4" />}
-          </AvatarFallback>
+          <AvatarFallback>{initials(user.name)}</AvatarFallback>
         </Avatar>
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end">
         <DropdownMenuLabel className="font-normal">
-          {user ? (
-            <>
-              <p className="text-sm font-medium">{user.name}</p>
-              <p className="text-muted-foreground truncate text-xs">{user.email}</p>
-            </>
-          ) : (
-            <>
-              <p className="text-sm font-medium">Not signed in</p>
-              <p className="text-muted-foreground text-xs">Preview mode</p>
-            </>
-          )}
+          <p className="text-sm font-medium">{user.name}</p>
+          <p className="text-muted-foreground truncate text-xs">{user.email}</p>
         </DropdownMenuLabel>
         <DropdownMenuSeparator />
         <DropdownMenuItem asChild>
-          <Link href="/dashboard/settings">
-            <Settings /> Settings
+          <Link href="/dashboard/account">
+            <UserCircle /> Account &amp; security
           </Link>
         </DropdownMenuItem>
         <DropdownMenuSeparator />
-        {user ? (
-          <DropdownMenuItem disabled>
-            <LogOut /> Sign out
-          </DropdownMenuItem>
-        ) : (
+        <form action={logoutAction}>
           <DropdownMenuItem asChild>
-            <Link href="/login">
-              <LogIn /> Sign in
-            </Link>
+            <button type="submit" className="w-full">
+              <LogOut /> Sign out
+            </button>
           </DropdownMenuItem>
-        )}
+        </form>
       </DropdownMenuContent>
     </DropdownMenu>
   );

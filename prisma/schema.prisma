@@ -1,13 +1,15 @@
-// PaySure — initial database schema (Phase 1)
+// PaySure — database schema
 //
-// Scope: identity (Auth.js-compatible), multi-tenancy (organizations and
-// memberships) and an audit trail. Payment-verification, receipt, API-key and
-// billing models are intentionally deferred to their own phases.
+// Phase 1: foundation (users, tenants, audit log)
+// Phase 2: authentication, sessions, tokens, businesses, RBAC, invitations
 //
 // Conventions:
-//   • cuid() string ids, createdAt/updatedAt on every mutable table
+//   • cuid() string ids, created_at/updated_at on every mutable table
 //   • snake_case table/column names in PostgreSQL via @@map / @map
-//   • every tenant-owned row carries organizationId and is indexed by it
+//   • every business-owned row carries business_id, is indexed by it, and is
+//     only ever queried through the tenant-scoped client (lib/db/tenant.js)
+//   • secrets (session tokens, email/reset/invite tokens) are stored as
+//     HMAC-SHA256 hashes, never in plain text
 
 generator client {
   provider = "prisma-client-js"
@@ -26,149 +28,300 @@ enum UserStatus {
   DEACTIVATED
 }
 
-enum OrganizationStatus {
+enum BusinessStatus {
   PENDING_VERIFICATION
   ACTIVE
   SUSPENDED
   CLOSED
 }
 
-enum MembershipRole {
-  OWNER
-  ADMIN
-  DEVELOPER
-  ANALYST
-  VIEWER
+enum BusinessType {
+  SOLE_PROPRIETORSHIP
+  PRIVATE_LIMITED_COMPANY
+  SHARE_COMPANY
+  PARTNERSHIP
+  COOPERATIVE
+  NON_PROFIT
+  GOVERNMENT
+  OTHER
 }
 
-// ─── Identity (Auth.js Prisma adapter compatible) ───────────────────────────
+enum Industry {
+  RETAIL
+  ECOMMERCE
+  HOSPITALITY
+  PROFESSIONAL_SERVICES
+  EDUCATION
+  HEALTHCARE
+  LOGISTICS
+  FINANCIAL_SERVICES
+  TECHNOLOGY
+  OTHER
+}
+
+enum Plan {
+  STARTER
+  GROWTH
+  ENTERPRISE
+}
+
+enum ReceivingAccountType {
+  BANK_ACCOUNT
+  MOBILE_WALLET
+  OTHER
+}
+
+enum InvitationStatus {
+  PENDING
+  ACCEPTED
+  REVOKED
+}
+
+// ─── Identity ───────────────────────────────────────────────────────────────
 
 model User {
-  id            String     @id @default(cuid())
-  name          String?
-  email         String     @unique
-  emailVerified DateTime?  @map("email_verified")
-  image         String?
-  /// Argon2/bcrypt hash for credential sign-in. Null for OAuth-only users.
-  passwordHash  String?    @map("password_hash")
-  status        UserStatus @default(ACTIVE)
-  lastLoginAt   DateTime?  @map("last_login_at")
-  createdAt     DateTime   @default(now()) @map("created_at")
-  updatedAt     DateTime   @updatedAt @map("updated_at")
+  id                  String     @id @default(cuid())
+  name                String
+  email               String     @unique
+  emailVerified       DateTime?  @map("email_verified")
+  image               String?
+  /// Argon2id hash (PHC string). Never selected outside the auth service.
+  passwordHash        String     @map("password_hash")
+  passwordChangedAt   DateTime?  @map("password_changed_at")
+  status              UserStatus @default(ACTIVE)
+  failedLoginAttempts Int        @default(0) @map("failed_login_attempts")
+  lockedUntil         DateTime?  @map("locked_until")
+  lastLoginAt         DateTime?  @map("last_login_at")
+  createdAt           DateTime   @default(now()) @map("created_at")
+  updatedAt           DateTime   @updatedAt @map("updated_at")
 
-  accounts    Account[]
-  sessions    Session[]
-  memberships Membership[]
-  auditLogs   AuditLog[]
+  sessions            Session[]
+  memberships         Membership[]
+  auditLogs           AuditLog[]
+  emailTokens         EmailVerificationToken[]
+  passwordResetTokens PasswordResetToken[]
+  invitationsSent     Invitation[]             @relation("InvitationInviter")
+  invitationsAccepted Invitation[]             @relation("InvitationAcceptor")
+  businessesCreated   Business[]               @relation("BusinessCreator")
 
   @@map("users")
 }
 
-model Account {
-  id                String  @id @default(cuid())
-  userId            String  @map("user_id")
-  type              String
-  provider          String
-  providerAccountId String  @map("provider_account_id")
-  refresh_token     String? @db.Text
-  access_token      String? @db.Text
-  expires_at        Int?
-  token_type        String?
-  scope             String?
-  id_token          String? @db.Text
-  session_state     String?
-
-  createdAt DateTime @default(now()) @map("created_at")
-  updatedAt DateTime @updatedAt @map("updated_at")
-
-  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
-
-  @@unique([provider, providerAccountId])
-  @@index([userId])
-  @@map("accounts")
-}
-
+/// Server-side session. The browser holds only an opaque random token;
+/// the database stores its HMAC so a DB leak cannot be replayed as cookies.
 model Session {
-  id           String   @id @default(cuid())
-  sessionToken String   @unique @map("session_token")
-  userId       String   @map("user_id")
-  expires      DateTime
-  createdAt    DateTime @default(now()) @map("created_at")
-  updatedAt    DateTime @updatedAt @map("updated_at")
+  id               String   @id @default(cuid())
+  tokenHash        String   @unique @map("token_hash")
+  userId           String   @map("user_id")
+  /// Tenant the session is currently acting on. Always re-validated against
+  /// memberships on every request.
+  activeBusinessId String?  @map("active_business_id")
+  ipAddress        String?  @map("ip_address")
+  userAgent        String?  @map("user_agent")
+  createdAt        DateTime @default(now()) @map("created_at")
+  lastActiveAt     DateTime @default(now()) @map("last_active_at")
+  /// Absolute expiry. Idle expiry is derived from lastActiveAt.
+  expiresAt        DateTime @map("expires_at")
 
-  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  user           User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  activeBusiness Business? @relation(fields: [activeBusinessId], references: [id], onDelete: SetNull)
 
   @@index([userId])
+  @@index([expiresAt])
   @@map("sessions")
 }
 
-model VerificationToken {
-  identifier String
-  token      String   @unique
-  expires    DateTime
+model EmailVerificationToken {
+  id        String    @id @default(cuid())
+  userId    String    @map("user_id")
+  tokenHash String    @unique @map("token_hash")
+  expiresAt DateTime  @map("expires_at")
+  usedAt    DateTime? @map("used_at")
+  createdAt DateTime  @default(now()) @map("created_at")
 
-  @@unique([identifier, token])
-  @@map("verification_tokens")
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@map("email_verification_tokens")
 }
 
-// ─── Multi-tenancy ──────────────────────────────────────────────────────────
+model PasswordResetToken {
+  id        String    @id @default(cuid())
+  userId    String    @map("user_id")
+  tokenHash String    @unique @map("token_hash")
+  expiresAt DateTime  @map("expires_at")
+  usedAt    DateTime? @map("used_at")
+  ipAddress String?   @map("ip_address")
+  createdAt DateTime  @default(now()) @map("created_at")
 
-model Organization {
-  id        String             @id @default(cuid())
-  name      String
-  slug      String             @unique
-  legalName String?            @map("legal_name")
-  /// ISO 3166-1 alpha-2. Ethiopia first; international expansion later.
-  country   String             @default("ET") @db.Char(2)
-  /// ISO 4217 default reporting currency.
-  currency  String             @default("ETB") @db.Char(3)
-  timezone  String             @default("Africa/Addis_Ababa")
-  status    OrganizationStatus @default(PENDING_VERIFICATION)
-  createdAt DateTime           @default(now()) @map("created_at")
-  updatedAt DateTime           @updatedAt @map("updated_at")
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
 
+  @@index([userId])
+  @@map("password_reset_tokens")
+}
+
+// ─── Authorization (RBAC) ───────────────────────────────────────────────────
+
+/// Fine-grained capability, e.g. "members:invite". The catalogue lives in
+/// lib/auth/permissions.js and is synced by prisma/seed.mjs.
+model Permission {
+  id          String   @id @default(cuid())
+  key         String   @unique
+  name        String
+  description String
+  group       String
+  createdAt   DateTime @default(now()) @map("created_at")
+
+  roles RolePermission[]
+
+  @@map("permissions")
+}
+
+/// A named bundle of permissions. System roles are global; `rank` orders
+/// roles for privilege-escalation checks (you may only manage lower ranks).
+model Role {
+  id          String   @id @default(cuid())
+  key         String   @unique
+  name        String
+  description String
+  rank        Int
+  isSystem    Boolean  @default(true) @map("is_system")
+  createdAt   DateTime @default(now()) @map("created_at")
+  updatedAt   DateTime @updatedAt @map("updated_at")
+
+  permissions RolePermission[]
   memberships Membership[]
-  auditLogs   AuditLog[]
+  invitations Invitation[]
+
+  @@map("roles")
+}
+
+model RolePermission {
+  roleId       String @map("role_id")
+  permissionId String @map("permission_id")
+
+  role       Role       @relation(fields: [roleId], references: [id], onDelete: Cascade)
+  permission Permission @relation(fields: [permissionId], references: [id], onDelete: Cascade)
+
+  @@id([roleId, permissionId])
+  @@map("role_permissions")
+}
+
+// ─── Tenancy ────────────────────────────────────────────────────────────────
+
+model Business {
+  id           String         @id @default(cuid())
+  name         String
+  slug         String         @unique
+  legalName    String?        @map("legal_name")
+  businessType BusinessType   @map("business_type")
+  industry     Industry
+  /// ISO 3166-1 alpha-2
+  country      String         @db.Char(2)
+  /// ISO 4217
+  currency     String         @db.Char(3)
+  timezone     String         @default("Africa/Addis_Ababa")
+  email        String
+  phone        String
+  website      String?
+  addressLine  String?        @map("address_line")
+  city         String?
+  taxId        String?        @map("tax_id")
+  plan         Plan           @default(STARTER)
+  status       BusinessStatus @default(PENDING_VERIFICATION)
+  createdById  String?        @map("created_by_id")
+  createdAt    DateTime       @default(now()) @map("created_at")
+  updatedAt    DateTime       @updatedAt @map("updated_at")
+
+  createdBy         User?              @relation("BusinessCreator", fields: [createdById], references: [id], onDelete: SetNull)
+  memberships       Membership[]
+  invitations       Invitation[]
+  receivingAccounts ReceivingAccount[]
+  auditLogs         AuditLog[]
+  sessions          Session[]
 
   @@index([status])
-  @@map("organizations")
+  @@map("businesses")
 }
 
 model Membership {
-  id             String         @id @default(cuid())
-  organizationId String         @map("organization_id")
-  userId         String         @map("user_id")
-  role           MembershipRole @default(VIEWER)
-  createdAt      DateTime       @default(now()) @map("created_at")
-  updatedAt      DateTime       @updatedAt @map("updated_at")
+  id         String   @id @default(cuid())
+  businessId String   @map("business_id")
+  userId     String   @map("user_id")
+  roleId     String   @map("role_id")
+  createdAt  DateTime @default(now()) @map("created_at")
+  updatedAt  DateTime @updatedAt @map("updated_at")
 
-  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
-  user         User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  business Business @relation(fields: [businessId], references: [id], onDelete: Cascade)
+  user     User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  role     Role     @relation(fields: [roleId], references: [id], onDelete: Restrict)
 
-  @@unique([organizationId, userId])
+  @@unique([businessId, userId])
   @@index([userId])
   @@map("memberships")
+}
+
+model Invitation {
+  id           String           @id @default(cuid())
+  businessId   String           @map("business_id")
+  email        String
+  roleId       String           @map("role_id")
+  tokenHash    String           @unique @map("token_hash")
+  status       InvitationStatus @default(PENDING)
+  invitedById  String?          @map("invited_by_id")
+  acceptedById String?          @map("accepted_by_id")
+  expiresAt    DateTime         @map("expires_at")
+  acceptedAt   DateTime?        @map("accepted_at")
+  createdAt    DateTime         @default(now()) @map("created_at")
+  updatedAt    DateTime         @updatedAt @map("updated_at")
+
+  business   Business @relation(fields: [businessId], references: [id], onDelete: Cascade)
+  role       Role     @relation(fields: [roleId], references: [id], onDelete: Restrict)
+  invitedBy  User?    @relation("InvitationInviter", fields: [invitedById], references: [id], onDelete: SetNull)
+  acceptedBy User?    @relation("InvitationAcceptor", fields: [acceptedById], references: [id], onDelete: SetNull)
+
+  @@index([businessId, status])
+  @@index([email])
+  @@map("invitations")
+}
+
+/// Where a business receives customer payments (bank account / wallet).
+model ReceivingAccount {
+  id            String               @id @default(cuid())
+  businessId    String               @map("business_id")
+  type          ReceivingAccountType
+  providerName  String               @map("provider_name")
+  accountName   String               @map("account_name")
+  accountNumber String               @map("account_number")
+  isDefault     Boolean              @default(false) @map("is_default")
+  createdAt     DateTime             @default(now()) @map("created_at")
+  updatedAt     DateTime             @updatedAt @map("updated_at")
+
+  business Business @relation(fields: [businessId], references: [id], onDelete: Cascade)
+
+  @@index([businessId])
+  @@map("receiving_accounts")
 }
 
 // ─── Audit trail ────────────────────────────────────────────────────────────
 
 /// Append-only record of security-relevant actions. Never update or delete.
 model AuditLog {
-  id             String   @id @default(cuid())
-  organizationId String?  @map("organization_id")
-  actorUserId    String?  @map("actor_user_id")
-  action         String // e.g. "organization.created", "member.role_changed"
-  entityType     String?  @map("entity_type")
-  entityId       String?  @map("entity_id")
-  metadata       Json?
-  ipAddress      String?  @map("ip_address")
-  userAgent      String?  @map("user_agent")
-  createdAt      DateTime @default(now()) @map("created_at")
+  id          String   @id @default(cuid())
+  businessId  String?  @map("business_id")
+  actorUserId String?  @map("actor_user_id")
+  action      String
+  entityType  String?  @map("entity_type")
+  entityId    String?  @map("entity_id")
+  metadata    Json?
+  ipAddress   String?  @map("ip_address")
+  userAgent   String?  @map("user_agent")
+  createdAt   DateTime @default(now()) @map("created_at")
 
-  organization Organization? @relation(fields: [organizationId], references: [id], onDelete: SetNull)
-  actor        User?         @relation(fields: [actorUserId], references: [id], onDelete: SetNull)
+  business Business? @relation(fields: [businessId], references: [id], onDelete: SetNull)
+  actor    User?     @relation(fields: [actorUserId], references: [id], onDelete: SetNull)
 
-  @@index([organizationId, createdAt])
+  @@index([businessId, createdAt])
   @@index([actorUserId])
   @@index([entityType, entityId])
   @@map("audit_logs")

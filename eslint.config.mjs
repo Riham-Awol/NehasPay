@@ -20,7 +20,7 @@ const config = [
     },
   },
   {
-    files: ["scripts/**", "prisma/**"],
+    files: ["scripts/**", "prisma/**", "tests/**"],
     rules: { "no-console": "off" },
   },
   prettier,

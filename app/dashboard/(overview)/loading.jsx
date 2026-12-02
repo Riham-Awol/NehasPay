@@ -1,3 +1,6 @@
+// Scoped to the overview (no server actions). A loading boundary around pages
+// whose server actions call revalidatePath() can leave the action transition
+// pending in Next.js 15.5 — see docs/DEVELOPMENT.md "Known issues".
 import { Skeleton } from "@/components/ui/skeleton";
 
 export default function DashboardLoading() {

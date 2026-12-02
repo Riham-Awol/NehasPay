@@ -37,4 +37,17 @@
  * @property {Record<string, string[]>} [fieldErrors]
  */
 
+/**
+ * Resolved per request from the session cookie by services/tenant.service.js.
+ * Never constructed from user input.
+ * @typedef {Object} TenantContext
+ * @property {{ id: string, name: string, email: string, emailVerified: Date|null, status: string }} user
+ * @property {{ id: string, userId: string, activeBusinessId: string|null, expiresAt: Date }} session
+ * @property {Array<{ id: string, name: string, roleName: string }>} businesses  businesses the user can switch to
+ * @property {{ id: string, name: string, slug: string, status: string, plan: string, country: string, currency: string } | null} business  active business
+ * @property {{ id: string, createdAt: Date } | null} membership
+ * @property {{ id: string, key: string, name: string, rank: number } | null} role
+ * @property {Set<string>} permissions  permission keys granted in the active business
+ */
+
 export {};

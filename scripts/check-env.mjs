@@ -26,7 +26,7 @@ for (const [label, schema] of [
   }
 }
 
-const optional = { REDIS_URL: "queues disabled", AUTH_SECRET: "auth not yet configured" };
+const optional = { REDIS_URL: "rate limits fall back to in-memory; queues disabled" };
 for (const [name, note] of Object.entries(optional)) {
   if (!process.env[name]) console.warn(`! ${name} is not set (${note})`);
 }

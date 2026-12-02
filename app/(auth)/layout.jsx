@@ -36,6 +36,7 @@ export default function AuthLayout({ children }) {
       <main id="main-content" className="flex flex-col px-4 py-8 sm:px-8">
         <Logo className="lg:hidden" />
         <div className="mx-auto flex w-full max-w-md flex-1 flex-col justify-center py-10">
+          {/* Pages render inside a narrow column; see (onboarding) for the wide wizard. */}
           {children}
         </div>
       </main>
