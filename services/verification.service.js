@@ -221,7 +221,10 @@ export async function getVerificationFormOptions(ctx) {
 }
 
 /** Manual verification submitted from the dashboard. */
-export async function submitVerification(ctx, input, meta) {
+/**
+ * @param {{ source?: "MANUAL" | "RECEIPT" }} [options] where the request came from
+ */
+export async function submitVerification(ctx, input, meta, { source = "MANUAL" } = {}) {
   assertPermission(ctx, PERMISSIONS.VERIFICATIONS_CREATE);
   await enforceRateLimits([
     { key: `verify:user:${ctx.user.id}`, ...LIMITS.perUser },
@@ -240,7 +243,7 @@ export async function submitVerification(ctx, input, meta) {
   const result = await processVerification(ctx, {
     provider,
     transactionReference: data.transactionReference,
-    source: "MANUAL",
+    source,
     expected: {
       expectedAmount: data.expectedAmount,
       currency: data.currency,
@@ -256,7 +259,12 @@ export async function submitVerification(ctx, input, meta) {
     action: "verification.submitted",
     entityType: "PaymentTransaction",
     entityId: result.transactionId,
-    metadata: { outcome: result.outcome, provider: provider.code, attemptId: result.attemptId },
+    metadata: {
+      outcome: result.outcome,
+      provider: provider.code,
+      attemptId: result.attemptId,
+      source,
+    },
     meta,
   });
   return result;

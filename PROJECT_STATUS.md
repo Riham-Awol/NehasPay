@@ -1,6 +1,54 @@
 # PaySure — Project status
 
-_Last updated: 2026-12-02 · Current phase: **4 — Manual payment verification & transaction management (complete)**_
+_Last updated: 2026-12-02 · Current phase: **5 — Receipt upload, OCR and payment verification (complete)**_
+
+## Phase 5 — Receipts
+
+| Requirement                                                                             | Status | Notes                                                                                             |
+| --------------------------------------------------------------------------------------- | ------ | ------------------------------------------------------------------------------------------------- |
+| JPEG, PNG and PDF upload; configurable size, page (and pixel) limits                    | ✅     | `RECEIPT_MAX_BYTES`, `RECEIPT_MAX_PDF_PAGES`, `RECEIPT_MAX_PIXELS`                                |
+| Validate actual content and MIME; ignore extensions                                     | ✅     | Magic bytes + full decode; PDF structure, active content and encryption checks                    |
+| Malware scanning                                                                        | ✅     | Built-in + ClamAV `clamd` (INSTREAM), fail-closed; ClamAV mandatory in production                 |
+| Private object storage                                                                  | ✅     | AES-256-GCM local storage or private S3 (SSE); key-bound ciphertext                               |
+| OCR with replaceable engine                                                             | ✅     | Tesseract (local) and Google Cloud Vision (REST) behind one interface                             |
+| Extract transaction ID, provider, amount, currency, date, time, sender, receiver        | ✅     | Per-field OCR confidence; never auto-"fixes" characters                                           |
+| Normalise transaction reference                                                         | ✅     | Provider rules from the catalogue                                                                 |
+| Display extracted information + OCR confidence separately                               | ✅     | Neutral meters, separate from verification badges                                                 |
+| Correct uncertain fields                                                                | ✅     | Each change logged with previous value                                                            |
+| Submit to the authorised provider adapter                                               | ✅     | Through the Phase 4 engine (`source = RECEIPT`): duplicates, immutability, provider-only VERIFIED |
+| Final verification status                                                               | ✅     | Receipt shows the provider's verdict and links to the transaction                                 |
+| Unreadable → NEEDS_REVIEW                                                               | ✅     | Also missing/uncertain fields, unverifiable providers, identical files, OCR failures              |
+| Never VERIFIED without authoritative confirmation                                       | ✅     | No VERIFIED receipt status exists; DB-guarded attempts decide                                     |
+| Retention of original files                                                             | ✅     | Hourly purge (worker) or `npm run receipts:purge`; preview → 410 afterwards                       |
+| Upload page, history, extraction results, preview, correction UI, results, review queue | ✅     | `/dashboard/receipts`, `/upload`, `/review`, `/[id]`                                              |
+| Mobile-friendly upload                                                                  | ✅     | Camera capture button, progress, responsive pages                                                 |
+| Background processing                                                                   | ✅     | Optional BullMQ worker (`RECEIPT_PROCESSING=queue`, `npm run worker`)                             |
+| `PHASE_5_TEST_REPORT.md`                                                                | ✅     |                                                                                                   |
+
+### Decisions to review (Phase 5)
+
+- **Re-encoding.** Images are re-encoded and PDFs rasterised before OCR and preview: this strips
+  EXIF/GPS and hidden payloads, and browsers never render uploaded files. The original is kept
+  (encrypted) until the retention date as evidence.
+- **ID confidence threshold.** Tesseract under-reports confidence on random codes. A
+  transaction ID that matches the provider's strict format may skip review at ≥ 60% OCR
+  confidence (others need 80%). Displayed confidence is never altered, and a misread ID can only
+  produce `NOT_FOUND` from the provider.
+- **Submitting receipts that need review** is limited to reviewers (`verifications:review`);
+  uploaders can resolve issues by correcting fields.
+- **Expected amount** is prefilled from the receipt but labelled "confirm it matches your order";
+  the provider compares its own amount against it.
+- **Google Cloud Vision** is implemented and unit-tested against the documented response shape, but
+  not exercised live (no credentials). Using it sends receipt images to Google — a privacy decision.
+- **ClamAV signatures** couldn't be downloaded in this environment; detection was tested against a
+  real `clamd` with a local EICAR signature. Production must run `freshclam`.
+
+### Known issues / follow-ups (Phase 5)
+
+- Ethiopian-calendar dates are only flagged, not converted.
+- OCR language is English; Amharic receipts need `tesseract-ocr-amh` and extraction rules.
+- `pdftoppm` parses untrusted PDFs — run workers in a sandbox / separate container in production.
+- S3 driver is implemented but untested against a live bucket.
 
 ## Phase 3 — Provider integration framework
 
@@ -40,7 +88,7 @@ New permissions: `verifications:review` and `verifications:export` (Owner, Admin
 - **Phase 1** — foundation: Next.js, design system, layouts, Prisma/PostgreSQL. ✅
 - **Phase 2** — authentication, onboarding, multi-tenancy, RBAC, team management. ✅
 
-## Decisions to review
+## Decisions to review (Phases 3–4)
 
 - **Sandbox instead of simulated live providers.** Without authorized provider access, live
   verification cannot be built honestly. The sandbox is the only selectable provider; its data
@@ -55,7 +103,7 @@ New permissions: `verifications:review` and `verifications:export` (Owner, Admin
   is not done, to preserve tenant isolation; the receiver-account match covers the common
   fraud case.
 
-## Known issues / follow-ups
+## Known issues / follow-ups (earlier phases)
 
 - Live provider integrations — blocked on authorization (see above).
 - Dependency advisories needing major upgrades: Zod 4, Prisma 7, Next.js 16.
@@ -69,7 +117,6 @@ New permissions: `verifications:review` and `verifications:export` (Owner, Admin
 | Next           | Scope                                                                                       |
 | -------------- | ------------------------------------------------------------------------------------------- |
 | Live providers | First authorized adapter, credentials management, contract tests                            |
-| Receipts       | Uploads, OCR extraction on BullMQ workers, review queue                                     |
 | Developer API  | Hashed API keys, `POST /v1/verifications` reusing this pipeline, webhooks, idempotency keys |
 | Billing        | Usage metering from verification attempts, invoices                                         |
 | Hardening      | MFA, KYB, observability, CI/CD, external pentest, Amharic                                   |

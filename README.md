@@ -5,10 +5,9 @@ authorized payment-provider integrations: transaction ID lookups, receipt
 uploads with OCR extraction, a public developer API, usage billing and a
 business dashboard. Launch market: Ethiopia, then international.
 
-> **Status:** Phase 4 (manual payment verification and transaction management)
-> complete on top of the Phase 3 provider framework. Live provider integrations
-> await authorization; the PaySure Sandbox provides clearly labelled test data —
-> see [PROJECT_STATUS.md](./PROJECT_STATUS.md) and [docs/VERIFICATION.md](./docs/VERIFICATION.md).
+> **Status:** Phase 5 (receipt upload, OCR and provider verification) complete.
+> Live provider integrations await authorization; the PaySure Sandbox provides clearly
+> labelled test data — see [PROJECT_STATUS.md](./PROJECT_STATUS.md).
 
 ## Tech stack
 
@@ -30,7 +29,11 @@ business dashboard. Launch market: Ethiopia, then international.
 ## Quick start
 
 Requirements: Node.js ≥ 20.9 (22 recommended, see `.nvmrc`), PostgreSQL ≥ 14,
-optionally Redis ≥ 6.
+Tesseract 5 and Poppler (`pdftoppm`) for receipt OCR, optionally Redis ≥ 6 and ClamAV.
+
+```bash
+sudo apt-get install -y tesseract-ocr tesseract-ocr-eng poppler-utils clamav-daemon
+```
 
 ```bash
 npm install
@@ -95,6 +98,9 @@ sudo -u postgres createdb -O paysure paysure_test
 | `npm run db:generate` / `db:studio` | Regenerate Prisma Client / open Prisma Studio                                                  |
 | `npm test`                          | Integration tests — migrates, **wipes** and seeds `TEST_DATABASE_URL`                          |
 | `npm run test:e2e`                  | Both E2E suites (run `npm run build` first); `test:e2e:auth` / `test:e2e:verification` run one |
+| `npm run worker`                    | Build and start the background worker (receipt OCR queue + hourly retention purge)             |
+| `npm run receipts:purge`            | One-off purge of receipt files past their retention period                                     |
+| `npm run test:e2e:receipts`         | Receipts E2E suite only                                                                        |
 | `npm run db:test:prepare`           | Migrate, wipe and seed the test database only                                                  |
 
 ## Environment variables
@@ -103,23 +109,24 @@ Validated by `lib/env/schema.mjs` at server start (`instrumentation.js`) and by
 `npm run env:check`. Invalid configuration fails fast naming the variable — values are
 never printed.
 
-| Variable                  | Required    | Description                                                                                           |
-| ------------------------- | ----------- | ----------------------------------------------------------------------------------------------------- |
-| `DATABASE_URL`            | yes         | PostgreSQL connection string                                                                          |
-| `AUTH_SECRET`             | yes         | ≥ 32 chars. HMAC key for session, email, reset and invitation tokens. Rotating it signs everyone out. |
-| `APP_ENV`                 | no          | `development` \| `test` \| `staging` \| `production`. Staging and production require SMTP.            |
-| `MAIL_TRANSPORT`          | no          | `console` (default) \| `file` \| `memory` \| `smtp`                                                   |
-| `MAIL_FROM`               | no          | Sender address                                                                                        |
-| `MAIL_OUTBOX_DIR`         | no          | Folder used by the `file` transport (default `.mail-outbox`, git-ignored)                             |
-| `SMTP_URL`                | with `smtp` | `smtp://` or `smtps://` URL including credentials                                                     |
-| `TRUST_PROXY`             | no          | `true` only behind a reverse proxy that sets `X-Forwarded-For`                                        |
-| `REDIS_URL`               | no          | Shared rate-limit counters and BullMQ queues                                                          |
-| `LOG_LEVEL`               | no          | `debug` \| `info` \| `warn` \| `error`                                                                |
-| `NEXT_PUBLIC_APP_URL`     | no          | Public base URL, used in email links (inlined at build time)                                          |
-| `NEXT_PUBLIC_APP_NAME`    | no          | Display name                                                                                          |
-| `ENABLE_SANDBOX_PROVIDER` | no          | `true` / `false`. Default: enabled unless `APP_ENV=production`                                        |
-| `PROVIDER_TIMEOUT_MS`     | no          | Provider call timeout in ms (default 10000)                                                           |
-| `TEST_DATABASE_URL`       | for tests   | Dedicated test database (wiped on every test run)                                                     |
+| Variable                  | Required    | Description                                                                                                            |
+| ------------------------- | ----------- | ---------------------------------------------------------------------------------------------------------------------- |
+| `DATABASE_URL`            | yes         | PostgreSQL connection string                                                                                           |
+| `AUTH_SECRET`             | yes         | ≥ 32 chars. HMAC key for session, email, reset and invitation tokens. Rotating it signs everyone out.                  |
+| `APP_ENV`                 | no          | `development` \| `test` \| `staging` \| `production`. Staging and production require SMTP.                             |
+| `MAIL_TRANSPORT`          | no          | `console` (default) \| `file` \| `memory` \| `smtp`                                                                    |
+| `MAIL_FROM`               | no          | Sender address                                                                                                         |
+| `MAIL_OUTBOX_DIR`         | no          | Folder used by the `file` transport (default `.mail-outbox`, git-ignored)                                              |
+| `SMTP_URL`                | with `smtp` | `smtp://` or `smtps://` URL including credentials                                                                      |
+| `TRUST_PROXY`             | no          | `true` only behind a reverse proxy that sets `X-Forwarded-For`                                                         |
+| `REDIS_URL`               | no          | Shared rate-limit counters and BullMQ queues                                                                           |
+| `LOG_LEVEL`               | no          | `debug` \| `info` \| `warn` \| `error`                                                                                 |
+| `NEXT_PUBLIC_APP_URL`     | no          | Public base URL, used in email links (inlined at build time)                                                           |
+| `NEXT_PUBLIC_APP_NAME`    | no          | Display name                                                                                                           |
+| `ENABLE_SANDBOX_PROVIDER` | no          | `true` / `false`. Default: enabled unless `APP_ENV=production`                                                         |
+| `PROVIDER_TIMEOUT_MS`     | no          | Provider call timeout in ms (default 10000)                                                                            |
+| Receipt settings          | —           | Storage, scanning, OCR, limits and retention — see [docs/RECEIPTS.md](./docs/RECEIPTS.md#configuration-and-operations) |
+| `TEST_DATABASE_URL`       | for tests   | Dedicated test database (wiped on every test run)                                                                      |
 
 `NODE_ENV` is set by Next.js. Only `NEXT_PUBLIC_*` values reach the browser;
 `lib/env/index.js` is `server-only`, so secrets cannot be bundled client-side.
@@ -155,17 +162,20 @@ lib/
   export/           CSV and PDF exporters
   env/ config/ queue/ utils/
 services/           Domain logic: auth, session, tenant, business, team, audit, health,
-                    verification, transactions, providers/ (adapters + registry)
+                    verification, transactions, receipt, providers/, receipts/ (validation,
+                    scanning, storage, pages, extraction), ocr/ (Tesseract, Cloud Vision)
 prisma/             schema.prisma, migrations, seed (roles and permissions)
 tests/
   integration/      Vitest suites (auth, sessions, tenant isolation, RBAC, verification)
-  e2e/              Playwright + HTTP suites (run.cjs, verification.cjs, harness.cjs)
+  e2e/              Playwright + HTTP suites (run, verification, receipts) + harness
+  fixtures/         Generated receipt files (PDF/PNG/JPEG, malicious samples)
+workers/            BullMQ receipt worker (bundled to dist/worker.mjs)
 docs/               Architecture, development and security guides
 ```
 
 More detail: [docs/ARCHITECTURE.md](./docs/ARCHITECTURE.md),
 [docs/SECURITY.md](./docs/SECURITY.md), [docs/VERIFICATION.md](./docs/VERIFICATION.md),
-[docs/DEVELOPMENT.md](./docs/DEVELOPMENT.md).
+[docs/RECEIPTS.md](./docs/RECEIPTS.md), [docs/DEVELOPMENT.md](./docs/DEVELOPMENT.md).
 
 ## Adding shadcn/ui components
 

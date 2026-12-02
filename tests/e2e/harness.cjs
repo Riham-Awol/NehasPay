@@ -75,7 +75,7 @@ async function shot(page, name) {
 const noOverflow = (page) =>
   page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth);
 
-async function startServer() {
+async function startServer({ env: extraEnv = {} } = {}) {
   const testUrl = process.env.TEST_DATABASE_URL;
   if (!testUrl) throw new Error("TEST_DATABASE_URL is required");
   execFileSync("node", ["scripts/prepare-test-db.mjs"], { stdio: "inherit" });
@@ -88,6 +88,10 @@ async function startServer() {
       MAIL_OUTBOX_DIR: OUTBOX,
       APP_ENV: "test",
       REDIS_URL: "",
+      MALWARE_SCANNER: "builtin",
+      STORAGE_LOCAL_DIR: ".storage-e2e",
+      RECEIPT_PROCESSING: "inline",
+      ...extraEnv,
     },
     stdio: ["ignore", "pipe", "pipe"],
     detached: true,

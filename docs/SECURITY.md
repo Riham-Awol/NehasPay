@@ -107,3 +107,23 @@ addition to application code:
 - Manual review has no verify action; review state is separate from provider status.
 - Exports require `verifications:export`, are rate-limited, audited and protected against
   CSV formula injection.
+
+## Receipt uploads
+
+See [RECEIPTS.md](./RECEIPTS.md). Summary:
+
+- File type decided by content (magic bytes); extensions and browser MIME ignored. Only
+  JPEG, PNG and PDF. Size, page and pixel limits (decompression-bomb guard).
+- PDFs with JavaScript, launch/submit actions, embedded files, XFA, rich media or
+  encryption are rejected. Images are fully decoded and re-encoded (EXIF/GPS stripped,
+  appended payloads dropped); PDFs are rasterised, so browsers never render uploaded files.
+- Malware scanning with ClamAV (`clamd`), mandatory in production; scanner errors fail closed.
+- Storage is private: AES-256-GCM with the object key as authenticated data (local), or a
+  private S3 bucket with SSE. Keys are server-generated (no path traversal).
+- Previews are served only through a permission- and tenant-checked endpoint with
+  `nosniff`, `CSP: sandbox` and `no-store`.
+- `POST /api/receipts` requires a same-origin `Origin` header (CSRF defence in depth) and
+  checks `Content-Length` before parsing.
+- Files and raw OCR text are deleted after `RECEIPT_RETENTION_DAYS`; receipt history is
+  append-only (DB trigger).
+- Receipts can never be VERIFIED on their own; only a provider-confirmed attempt is.

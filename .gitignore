@@ -29,3 +29,7 @@ next-env.d.ts
 !.vscode/extensions.json
 .mail-outbox/
 .mail-outbox-e2e/
+.storage/
+.storage-test/
+dist/
+.storage-e2e/

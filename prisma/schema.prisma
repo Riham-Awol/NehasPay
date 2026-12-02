@@ -3,6 +3,7 @@
 // Phase 1: foundation (users, tenants, audit log)
 // Phase 2: authentication, sessions, tokens, businesses, RBAC, invitations
 // Phase 3/4: provider verification, transactions, attempts, manual review
+// Phase 5: receipt upload, scanning, OCR extraction, receipt review
 //
 // Conventions:
 //   • cuid() string ids, created_at/updated_at on every mutable table
@@ -108,12 +109,39 @@ enum AttemptSource {
   MANUAL
   RECHECK
   API
+  RECEIPT
 }
 
 enum ReviewState {
   NONE
   FLAGGED
   REJECTED
+}
+
+/// Lifecycle of an uploaded receipt. There is deliberately no VERIFIED state:
+/// a receipt's verification result is the outcome of the provider-confirmed
+/// attempt it was submitted as (verification_attempts), never OCR.
+enum ReceiptStatus {
+  REJECTED // failed file validation or malware scan; file not stored
+  PROCESSING // stored; OCR running
+  NEEDS_REVIEW // unreadable, uncertain or incomplete extraction
+  READY // extraction complete; awaiting confirmation and submission
+  SUBMITTED // sent to the provider as a verification attempt
+  DISMISSED // closed by a reviewer without verification
+}
+
+enum ReceiptEventType {
+  UPLOADED
+  FILE_REJECTED
+  SCAN_PASSED
+  SCAN_FAILED
+  OCR_COMPLETED
+  OCR_FAILED
+  FIELD_CORRECTED
+  SUBMITTED
+  DISMISSED
+  REPROCESSED
+  FILE_PURGED
 }
 
 /// Manual review actions. There is deliberately no action that verifies a
@@ -155,6 +183,8 @@ model User {
   businessesCreated        Business[]                @relation("BusinessCreator")
   verificationAttempts     VerificationAttempt[]
   transactionReviewActions TransactionReviewAction[]
+  receipts                 Receipt[]
+  receiptEvents            ReceiptEvent[]
 
   @@map("users")
 }
@@ -294,6 +324,8 @@ model Business {
   transactions      PaymentTransaction[]
   attempts          VerificationAttempt[]
   reviewActions     TransactionReviewAction[]
+  receipts          Receipt[]
+  receiptEvents     ReceiptEvent[]
 
   @@index([status])
   @@map("businesses")
@@ -409,6 +441,7 @@ model PaymentTransaction {
   expectedReceivingAccount ReceivingAccount?         @relation(fields: [expectedReceivingAccountId], references: [id], onDelete: SetNull)
   attempts                 VerificationAttempt[]
   reviewActions            TransactionReviewAction[]
+  receipts                 Receipt[]
 
   @@unique([businessId, providerCode, transactionReference])
   @@index([businessId, createdAt])
@@ -449,6 +482,7 @@ model VerificationAttempt {
   business    Business           @relation(fields: [businessId], references: [id], onDelete: Cascade)
   transaction PaymentTransaction @relation(fields: [transactionId], references: [id], onDelete: Cascade)
   submittedBy User?              @relation(fields: [submittedById], references: [id], onDelete: SetNull)
+  receipt     Receipt?
 
   @@index([businessId, createdAt])
   @@index([businessId, outcome])
@@ -499,4 +533,84 @@ model AuditLog {
   @@index([actorUserId])
   @@index([entityType, entityId])
   @@map("audit_logs")
+}
+
+// ─── Receipts ───────────────────────────────────────────────────────────────
+
+/// An uploaded receipt. OCR output is a *claim*, never proof of payment; it
+/// only prefills a verification request that the provider must confirm.
+model Receipt {
+  id           String        @id @default(cuid())
+  businessId   String        @map("business_id")
+  uploadedById String?       @map("uploaded_by_id")
+  status       ReceiptStatus
+
+  // File (content-detected type; extension and declared MIME are ignored)
+  originalFilename String    @map("original_filename")
+  mimeType         String?   @map("mime_type")
+  sizeBytes        Int       @map("size_bytes")
+  pageCount        Int?      @map("page_count")
+  sha256           String
+  /// Storage keys for the original and derived page images (null until stored / after purge).
+  storageKey       String?   @map("storage_key")
+  pageKeys         String[]  @default([]) @map("page_keys")
+  storageDriver    String?   @map("storage_driver")
+  retentionUntil   DateTime? @map("retention_until")
+  fileDeletedAt    DateTime? @map("file_deleted_at")
+
+  // Validation & malware scan
+  rejectionReason String? @map("rejection_reason")
+  scanEngine      String? @map("scan_engine")
+  scanResult      String? @map("scan_result") // CLEAN | INFECTED | ERROR
+  scanDetail      String? @map("scan_detail")
+
+  // OCR (confidence is about reading the image, not about the payment)
+  ocrEngine      String?   @map("ocr_engine")
+  ocrText        String?   @map("ocr_text") /// purged with the file
+  ocrConfidence  Float?    @map("ocr_confidence")
+  ocrCompletedAt DateTime? @map("ocr_completed_at")
+  /// { field: { value, confidence, raw } } as extracted by OCR
+  extracted      Json?
+  /// { field: { value, previous, by, at } } corrections made by people
+  corrections    Json?
+  reviewReasons  String[]  @default([]) @map("review_reasons")
+
+  // Verification link (set when submitted)
+  transactionId   String?   @map("transaction_id")
+  attemptId       String?   @unique @map("attempt_id")
+  submittedAt     DateTime? @map("submitted_at")
+  dismissedReason String?   @map("dismissed_reason")
+
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  business    Business             @relation(fields: [businessId], references: [id], onDelete: Cascade)
+  uploadedBy  User?                @relation(fields: [uploadedById], references: [id], onDelete: SetNull)
+  transaction PaymentTransaction?  @relation(fields: [transactionId], references: [id], onDelete: SetNull)
+  attempt     VerificationAttempt? @relation(fields: [attemptId], references: [id], onDelete: SetNull)
+  events      ReceiptEvent[]
+
+  @@index([businessId, createdAt])
+  @@index([businessId, status])
+  @@index([businessId, sha256])
+  @@index([retentionUntil])
+  @@map("receipts")
+}
+
+/// Append-only receipt history (DB trigger blocks UPDATE/DELETE).
+model ReceiptEvent {
+  id          String           @id @default(cuid())
+  businessId  String           @map("business_id")
+  receiptId   String           @map("receipt_id")
+  actorUserId String?          @map("actor_user_id")
+  type        ReceiptEventType
+  detail      Json?
+  createdAt   DateTime         @default(now()) @map("created_at")
+
+  business Business @relation(fields: [businessId], references: [id], onDelete: Cascade)
+  receipt  Receipt  @relation(fields: [receiptId], references: [id], onDelete: Cascade)
+  actor    User?    @relation(fields: [actorUserId], references: [id], onDelete: SetNull)
+
+  @@index([receiptId, createdAt])
+  @@map("receipt_events")
 }

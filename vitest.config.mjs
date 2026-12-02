@@ -22,7 +22,7 @@ export default defineConfig({
     globalSetup: ["tests/global-setup.mjs"],
     setupFiles: ["tests/setup.mjs"],
     fileParallelism: false,
-    testTimeout: 30_000,
+    testTimeout: 60_000,
     hookTimeout: 60_000,
     env: {
       NODE_ENV: "test",
@@ -30,6 +30,11 @@ export default defineConfig({
       MAIL_TRANSPORT: "memory",
       REDIS_URL: "",
       TRUST_PROXY: "false",
+      STORAGE_DRIVER: "local",
+      STORAGE_LOCAL_DIR: ".storage-test",
+      MALWARE_SCANNER: "builtin",
+      RECEIPT_PROCESSING: "inline",
+      OCR_ENGINE: "tesseract",
     },
   },
 });
