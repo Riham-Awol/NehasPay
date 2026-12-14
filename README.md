@@ -1,5 +1,14 @@
+<div align="center">
+
 # PaySure
 
+**Multi-tenant payment verification SaaS: businesses verify transactions, receipts and transfers through authorized provider integrations.**
+
+![Next.js](https://img.shields.io/badge/Next.js-000000?style=flat-square&logo=nextdotjs&logoColor=white) ![React](https://img.shields.io/badge/React-20232A?style=flat-square&logo=react&logoColor=white) ![Prisma](https://img.shields.io/badge/Prisma-2D3748?style=flat-square&logo=prisma&logoColor=white) ![PostgreSQL](https://img.shields.io/badge/PostgreSQL-4169E1?style=flat-square&logo=postgresql&logoColor=white) ![Tailwind CSS](https://img.shields.io/badge/Tailwind_CSS-06B6D4?style=flat-square&logo=tailwindcss&logoColor=white)
+
+</div>
+
+---
 Multi-tenant payment verification SaaS. Businesses verify transactions through
 authorized payment-provider integrations: transaction ID lookups, receipt
 uploads with OCR extraction, a public developer API, usage billing and a
