@@ -4,6 +4,8 @@
 
 **Multi-tenant payment verification SaaS: businesses verify transactions, receipts and transfers through authorized provider integrations.**
 
+![Status](https://img.shields.io/badge/Status-In_Development-orange?style=for-the-badge)
+
 ![Next.js](https://img.shields.io/badge/Next.js-000000?style=flat-square&logo=nextdotjs&logoColor=white) ![React](https://img.shields.io/badge/React-20232A?style=flat-square&logo=react&logoColor=white) ![Prisma](https://img.shields.io/badge/Prisma-2D3748?style=flat-square&logo=prisma&logoColor=white) ![PostgreSQL](https://img.shields.io/badge/PostgreSQL-4169E1?style=flat-square&logo=postgresql&logoColor=white) ![Tailwind CSS](https://img.shields.io/badge/Tailwind_CSS-06B6D4?style=flat-square&logo=tailwindcss&logoColor=white)
 
 </div>
@@ -201,3 +203,11 @@ npx shadcn@latest add tabs
 - Security headers (`X-Frame-Options`, `nosniff`, `Referrer-Policy`, `Permissions-Policy`) are set in `next.config.mjs`.
 - The health endpoint returns status and latency only — no hostnames, connection strings or stack traces.
 - Error boundaries show a digest reference, never raw error messages.
+
+---
+
+## 👩‍💻 Author
+
+**Riham Awol**: Full-Stack Developer
+
+[![GitHub](https://img.shields.io/badge/GitHub-Riham--Awol-181717?style=flat-square&logo=github)](https://github.com/Riham-Awol) [![Portfolio](https://img.shields.io/badge/Portfolio-Visit-E11D48?style=flat-square&logo=googlechrome&logoColor=white)](https://portfolio-psi-five-pybfliaesh.vercel.app)
