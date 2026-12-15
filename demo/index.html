@@ -4,128 +4,197 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>PaySure demo</title>
-<meta name="claude:search" content="An interactive demo of PaySure, a payment verification dashboard. Verify a transaction ID against a sandbox provider, upload a receipt to see extracted fields with confidence meters, browse the transactions log and copy API examples. Looks like a SaaS admin console with a deep navy sidebar and blue accents.">
+<meta name="claude:search" content="An interactive demo of PaySure, a payment verification dashboard. Verify a transaction ID against a sandbox provider, upload a receipt to see extracted fields with confidence meters, browse the transactions log and copy API examples. A light fintech admin console with a white sidebar, lime green pills, a dark green hero card, a split bar chart, a donut chart and an activity feed.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&family=Geist+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
 <style>
 :root{color-scheme:light dark;
---bg:light-dark(#f6f7fb,#0b1020);--card:light-dark(#fff,#121a30);--ink:light-dark(#0e1430,#e8ecf8);--mut:light-dark(#5d6585,#9aa3c2);
---line:light-dark(#e4e7f0,#232d4a);--soft:light-dark(#eef3ff,#16224a);--brand:light-dark(#2f5be0,#6d8fff);--navy:#0e1430;--navy2:#1b2450;
---ok:light-dark(#0f8a55,#3fcf8e);--okb:light-dark(#e3f6ec,#0f2c20);--bad:light-dark(#c8322b,#ff7b72);--badb:light-dark(#fdeceb,#331615);
---warn:light-dark(#9a6400,#f2b84b);--warnb:light-dark(#fff4dc,#2f2410);--gray:light-dark(#596079,#a7aec8);--grayb:light-dark(#eef0f5,#1c2440)}
+--bg:light-dark(#f3f5f1,#0c1210);--card:light-dark(#fff,#141d19);--ink:light-dark(#14221c,#e7efe9);--mut:light-dark(#6c7a73,#93a39a);
+--line:light-dark(#e6eae4,#24302a);--acc:light-dark(#1d4a3a,#b9e88a);--field:light-dark(#f5f7f3,#101814);
+--deep:#1d4a3a;--deep2:#163a2d;--lime:#b9e88a;--limeS:light-dark(#e9f7d9,#1e3320);--limeInk:light-dark(#1d4a3a,#c9f0a0);
+--ok:light-dark(#1d7a4d,#6fd69c);--okb:light-dark(#e6f6ec,#10291c);--bad:light-dark(#d2413a,#ff8a82);--badb:light-dark(#fdeeed,#331816);
+--warn:light-dark(#c77a0a,#f2b84b);--warnb:light-dark(#fff5e5,#2f2410);--gray:light-dark(#5f6b66,#a9b5af);--grayb:light-dark(#f0f2ef,#1d2622)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 html,body{height:100%}
-body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Geist,system-ui,-apple-system,"Segoe UI",sans-serif;overflow-x:clip}
-code,.mono{font-family:"Geist Mono",ui-monospace,Menlo,monospace}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Outfit,system-ui,-apple-system,"Segoe UI",sans-serif;overflow-x:clip}
+.mono,code{font-family:"JetBrains Mono",ui-monospace,Menlo,monospace}
 pre,.scroll{overflow-x:auto}code{overflow-wrap:anywhere}
 button,input,select{font:inherit;color:inherit}
-:focus-visible{outline:2px solid var(--brand);outline-offset:2px}
-.app{display:grid;grid-template-columns:240px minmax(0,1fr);min-height:100%}
-aside{background:var(--navy);color:#c9d0ec;padding:20px 14px;display:flex;flex-direction:column;gap:4px;position:sticky;top:0;height:100vh}
-.logo{display:flex;align-items:center;gap:10px;color:#fff;font-weight:700;font-size:19px;padding:4px 10px 18px}
-.logo svg{flex:none}
-.ws{background:var(--navy2);border-radius:10px;padding:10px 12px;margin-bottom:12px;font-size:14px}
-.ws b{display:block;color:#fff;font-weight:600}
-nav{display:flex;flex-direction:column;gap:2px}
-nav a{display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:8px;color:inherit;text-decoration:none;font-size:15px;min-height:44px}
-nav a:hover{background:var(--navy2);color:#fff}
-nav a.on{background:#2f5be0;color:#fff}
-nav svg{width:18px;height:18px;flex:none}
-.side-foot{margin-top:auto;font-size:13px;color:#8b94b8;padding:10px}
-main{padding:0 0 48px}
-.top{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:16px clamp(16px,3vw,36px);border-bottom:1px solid var(--line);background:var(--card);flex-wrap:wrap}
-.top h1{font-size:clamp(24px,3vw,32px);line-height:1.05;margin:0;font-weight:650;letter-spacing:-.01em}
-.top p{margin:4px 0 0;color:var(--mut);font-size:15px}
-.sbx{display:inline-flex;align-items:center;gap:6px;background:var(--warnb);color:var(--warn);border-radius:99px;padding:5px 12px;font-size:13px;font-weight:600}
-.wrap{padding:24px clamp(16px,3vw,36px);display:grid;gap:20px;max-width:1240px}
-.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:20px}
-.card h2{font-size:17px;margin:0 0 4px;font-weight:600}
-.card .sub{color:var(--mut);font-size:14px;margin:0 0 16px}
-.grid4{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:16px}
-.stat .k{color:var(--mut);font-size:14px}
-.stat .v{font-size:34px;font-weight:650;line-height:1.1;margin-top:6px;letter-spacing:-.02em}
-.stat .d{font-size:13px;color:var(--mut);margin-top:4px}
-.stat.hero{background:var(--brand);color:#fff;border-color:transparent}
-.stat.hero .k,.stat.hero .d{color:#dbe4ff}
-.two{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);gap:20px}
-.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;padding:0 18px;border-radius:10px;border:1px solid var(--line);background:var(--card);cursor:pointer;font-weight:550;font-size:15px}
-.btn.pri{background:var(--brand);color:#fff;border-color:transparent}
-.btn.pri:hover{filter:brightness(1.08)}
-.btn:disabled{opacity:.55;cursor:wait}
-label{display:block;font-size:14px;font-weight:550;margin-bottom:6px}
-input,select{width:100%;min-height:44px;border:1px solid var(--line);border-radius:10px;padding:8px 12px;background:var(--bg);font-size:16px}
-input.err{border-color:var(--bad)}
-.hint{font-size:13px;color:var(--mut);margin-top:5px}
-.hint.err{color:var(--bad)}
-.f2{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:14px}
-.fields{display:grid;gap:14px}
-.badge{display:inline-flex;align-items:center;gap:6px;border-radius:99px;padding:3px 10px;font-size:13px;font-weight:600;white-space:nowrap}
-.badge::before{content:"";width:7px;height:7px;border-radius:50%;background:currentColor}
+:focus-visible{outline:2px solid var(--deep);outline-offset:2px}
+.app{display:grid;grid-template-columns:232px minmax(0,1fr);min-height:100%}
+aside{background:var(--card);border-right:1px solid var(--line);padding:22px 14px;display:flex;flex-direction:column;gap:4px;position:sticky;top:0;height:100vh}
+.logo{display:flex;align-items:center;gap:10px;font-weight:700;font-size:20px;padding:0 10px 22px;letter-spacing:.01em}
+.logo svg{flex:none;color:var(--acc)}
+nav{display:flex;flex-direction:column;gap:4px}
+nav a{display:flex;align-items:center;gap:12px;padding:10px 14px;border-radius:12px;color:var(--mut);text-decoration:none;font-size:15px;min-height:44px}
+nav a:hover{color:var(--ink);background:var(--field)}
+nav a.on{background:var(--lime);color:#14221c;font-weight:600}
+nav svg{width:19px;height:19px;flex:none}
+nav .cnt{margin-left:auto;background:var(--bad);color:#fff;border-radius:99px;font-size:12px;padding:0 7px;line-height:20px}
+.promo{margin-top:auto;background:var(--deep);color:#e4efe8;border-radius:18px;padding:18px;position:relative;overflow:hidden;font-size:14px}
+.promo::after{content:"";position:absolute;right:-30px;top:-30px;width:110px;height:110px;border-radius:50%;background:radial-gradient(circle,#2f6b55 0 40%,transparent 41%),radial-gradient(circle at 70% 80%,#2a5e4b 0 30%,transparent 31%)}
+.promo .ic{width:34px;height:34px;border-radius:10px;background:rgba(255,255,255,.14);display:grid;place-items:center;margin-bottom:12px}
+.promo p{margin:0 0 14px;position:relative}
+.promo a{display:inline-flex;align-items:center;min-height:40px;padding:0 16px;border-radius:10px;background:var(--lime);color:#14221c;text-decoration:none;font-weight:600}
+main{padding-bottom:16px;display:flex;flex-direction:column}
+.top{display:flex;align-items:center;gap:14px;padding:16px clamp(16px,2.5vw,28px);flex-wrap:wrap}
+.top h1{font-size:clamp(24px,2.6vw,30px);line-height:1.05;margin:0;font-weight:600;flex:1 1 auto}
+.search{display:flex;align-items:center;gap:8px;background:var(--card);border:1px solid var(--line);border-radius:99px;padding:0 16px;min-height:44px;flex:0 1 300px}
+.search input{border:0;background:none;min-height:42px;padding:0;outline:none;flex:1}
+.search:focus-within{outline:2px solid var(--deep)}
+.ibtn{width:44px;height:44px;border-radius:50%;background:var(--card);border:1px solid var(--line);display:grid;place-items:center;position:relative;cursor:pointer;color:var(--ink)}
+.ibtn svg{width:19px;height:19px}
+.dot{position:absolute;top:10px;right:11px;width:8px;height:8px;border-radius:50%;background:var(--bad);border:2px solid var(--card)}
+.me{display:flex;align-items:center;gap:10px;font-weight:600}
+.av{width:40px;height:40px;border-radius:50%;display:grid;place-items:center;font-weight:600;font-size:14px;flex:none;background:var(--lime);color:#14221c}
+.sbx{display:inline-flex;align-items:center;gap:6px;background:var(--warnb);color:var(--warn);border-radius:99px;padding:4px 12px;font-size:13px;font-weight:600}
+.wrap{padding:0 clamp(16px,2.5vw,28px) 8px;display:grid;gap:16px;flex:1}
+.card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:18px}
+.card h2{font-size:17px;margin:0;font-weight:600}
+.hd{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:14px;flex-wrap:wrap}
+.sub{color:var(--mut);font-size:14px;margin:4px 0 0}
+.note{font-size:13px;color:var(--mut)}
+.pill{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line);border-radius:10px;padding:0 12px;min-height:36px;font-size:14px;background:var(--card);cursor:pointer}
+/* overview grid */
+.ov{display:grid;grid-template-columns:260px minmax(0,1fr) 300px;gap:16px;align-items:start}
+.col{display:grid;gap:16px}
+.hero{background:var(--deep);color:#fff;border:0;position:relative;overflow:hidden;min-height:180px;display:flex;flex-direction:column}
+.hero::before{content:"";position:absolute;inset:auto -40px -60px auto;width:200px;height:200px;border-radius:50%;border:28px solid rgba(255,255,255,.05)}
+.hero .row{display:flex;justify-content:space-between;align-items:center}
+.hero h3{margin:18px 0 0;font-size:22px;font-weight:600}
+.hero .lbl{font-size:12px;color:#a9c9b9}
+.hero .big{white-space:nowrap;font-size:28px;font-weight:700;line-height:1.1}
+.hero .foot{margin-top:auto;display:flex;justify-content:space-between;align-items:flex-end;padding-top:16px;gap:10px;flex-wrap:wrap}
+.hero .meta{display:flex;gap:16px;font-size:13px;text-align:right}
+.hero .meta b{display:block;font-weight:600}
+.qa{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;padding:12px}
+.qa a{display:flex;flex-direction:column;align-items:center;gap:6px;color:var(--ink);text-decoration:none;font-size:13px;padding:6px 2px;border-radius:12px;min-height:44px;text-align:center}
+.qa a:hover{background:var(--field)}
+.qa span{width:40px;height:40px;border-radius:12px;border:1px solid var(--line);display:grid;place-items:center}
+.qa svg{width:19px;height:19px}
+.bar{height:8px;border-radius:99px;background:var(--limeS);overflow:hidden}
+.bar b{display:block;height:100%;background:var(--acc);border-radius:99px}
+.lim{display:flex;justify-content:space-between;font-size:14px;margin-bottom:10px;gap:8px}
+.lim small{color:var(--mut);font-size:13px}
+.plan{border:1px solid var(--line);border-radius:14px;padding:14px;display:grid;gap:10px}
+.plan .t{display:flex;align-items:center;gap:10px;font-weight:600;font-size:15px}
+.plan .t i{width:34px;height:34px;border-radius:10px;border:1px solid var(--line);display:grid;place-items:center;font-style:normal;font-size:12px;color:var(--mut);flex:none}
+.plan .n{display:flex;justify-content:space-between;font-size:13px;color:var(--mut)}
+.plan .n b{color:var(--ink);font-weight:600}
+.big2{font-size:30px;font-weight:700;line-height:1.1;margin-top:2px}
+.stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
+.stat .ic{width:40px;height:40px;border-radius:12px;border:1px solid var(--line);display:grid;place-items:center;margin-bottom:12px;color:var(--acc)}
+.stat .ic svg{width:19px;height:19px}
+.delta{display:inline-block;font-size:12px;font-weight:600;border-radius:6px;padding:1px 7px;margin-bottom:4px}
+.up{background:var(--limeS);color:var(--limeInk)}.dn{background:var(--badb);color:var(--bad)}
+.stat .v{white-space:nowrap;font-size:clamp(20px,1.9vw,26px);font-weight:700;line-height:1.15}
+.stat .k{font-size:14px;color:var(--mut)}
+/* chart */
+.cf{display:grid;grid-template-columns:40px minmax(0,1fr);gap:6px;height:230px;position:relative}
+.yax{display:flex;flex-direction:column;justify-content:space-between;font-size:12px;color:var(--mut);text-align:right;padding-bottom:22px}
+.cols{display:flex;gap:6px;position:relative}
+.cols::before{content:"";position:absolute;left:0;right:0;top:calc((100% - 22px)/2);border-top:1px dashed var(--line)}
+.cc{flex:1;display:grid;grid-template-rows:1fr 1fr 22px;justify-items:center;cursor:pointer;position:relative}
+.cc .u,.cc .d{width:min(70%,28px);border-radius:5px}
+.cc .u{align-self:end;background:light-dark(#1d4a3a,#3f8f6e);margin-bottom:2px}
+.cc .d{align-self:start;background:var(--lime);margin-top:2px}
+.cc small{font-size:12px;color:var(--mut);align-self:end}
+.cc:hover .u,.cc.on .u{outline:2px solid var(--lime);outline-offset:1px}
+.tip{position:absolute;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:8px 12px;font-size:13px;box-shadow:0 8px 24px rgba(0,0,0,.12);pointer-events:none;white-space:nowrap;z-index:2;transform:translateX(-50%)}
+.tip div{display:flex;justify-content:space-between;gap:14px}
+.lg{display:flex;gap:16px;font-size:13px}
+.lg span::before{content:"";display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:6px;background:var(--c)}
+/* donut */
+.tabs{display:grid;grid-template-columns:1fr 1fr;border-bottom:1px solid var(--line);margin-bottom:10px}
+.tabs button{border:0;background:none;padding:10px 4px;font-size:14px;color:var(--mut);cursor:pointer;border-bottom:2px solid transparent;min-height:44px}
+.tabs button.on{color:var(--ink);font-weight:600;border-color:var(--lime)}
+.donut{display:block;margin:6px auto 14px;width:190px;height:190px}
+.leg{display:grid;gap:10px}
+.leg div{display:flex;align-items:center;gap:10px;font-size:14px}
+.leg b{margin-left:auto;font-weight:600}
+.leg em{font-style:normal;font-size:12px;font-weight:600;border-radius:7px;padding:3px 0;width:44px;text-align:center;flex:none}
+/* activity */
+.act h4{margin:6px 0 10px;font-size:14px;color:var(--mut);font-weight:500}
+.act ul{list-style:none;margin:0 0 6px;padding:0;display:grid;gap:14px}
+.act li{display:flex;gap:10px;font-size:14px;line-height:1.35}
+.act li .av{width:34px;height:34px;font-size:12px}
+.act small{display:block;color:var(--mut);font-size:12px;margin-top:3px}
+/* tables & badges */
+table{width:100%;border-collapse:collapse;font-size:14px}
+thead th{text-align:left;font-size:13px;color:var(--mut);font-weight:500;padding:10px 12px;background:var(--limeS)}
+thead th:first-child{border-radius:10px 0 0 10px}thead th:last-child{border-radius:0 10px 10px 0}
+td{padding:12px;border-bottom:1px solid var(--line);vertical-align:middle}
+td small{display:block;color:var(--mut);font-size:13px}
+td.amt{white-space:nowrap;font-weight:500}
+tbody tr[data-id]{cursor:pointer}tbody tr[data-id]:hover{background:var(--field)}
+.badge{display:inline-flex;align-items:center;border-radius:7px;padding:2px 10px;font-size:13px;font-weight:500;white-space:nowrap;border:1px solid currentColor}
 .VERIFIED{background:var(--okb);color:var(--ok)}
 .MISMATCH,.FAILED{background:var(--badb);color:var(--bad)}
 .PENDING,.NEEDS_REVIEW{background:var(--warnb);color:var(--warn)}
 .NOT_FOUND,.PROVIDER_ERROR,.DISMISSED{background:var(--grayb);color:var(--gray)}
+/* forms */
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;padding:0 18px;border-radius:12px;border:1px solid var(--line);background:var(--card);cursor:pointer;font-weight:500;font-size:15px}
+.btn.pri{background:var(--deep);color:#fff;border-color:transparent}
+.btn.lime{background:var(--lime);color:#14221c;border-color:transparent}
+.btn:disabled{opacity:.55;cursor:wait}
+label{display:block;font-size:14px;font-weight:500;margin-bottom:6px}
+input,select{width:100%;min-height:44px;border:1px solid var(--line);border-radius:12px;padding:8px 12px;background:var(--field);font-size:16px}
+input.err{border-color:var(--bad)}
+.hint{font-size:13px;color:var(--mut);margin-top:5px}.hint.err{color:var(--bad)}
+.f2{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:14px}
+.fields{display:grid;gap:14px}
+.two{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:16px;align-items:start}
 .chips{display:flex;flex-wrap:wrap;gap:8px}
-.chip{border:1px solid var(--line);background:var(--bg);border-radius:99px;padding:6px 12px;font-size:13px;cursor:pointer;min-height:36px;display:inline-flex;align-items:center;gap:6px}
-.chip:hover{border-color:var(--brand)}
+.chip{border:1px solid var(--line);background:var(--field);border-radius:99px;padding:6px 12px;font-size:13px;cursor:pointer;min-height:36px;display:inline-flex;align-items:center}
+.chip:hover{border-color:var(--deep);background:var(--limeS)}
 .steps{list-style:none;margin:0;padding:0;display:grid;gap:12px}
 .steps li{display:flex;gap:12px;align-items:center;color:var(--mut);font-size:15px}
 .steps i{width:26px;height:26px;border-radius:50%;border:2px solid var(--line);flex:none;display:grid;place-items:center;font-style:normal;font-size:13px}
-.steps li.done{color:var(--ink)}.steps li.done i{background:var(--brand);border-color:var(--brand);color:#fff}
-.steps li.run i{border-color:var(--brand);border-top-color:transparent;animation:spin .8s linear infinite}
+.steps li.done{color:var(--ink)}.steps li.done i{background:var(--lime);border-color:var(--lime);color:#14221c}
+.steps li.run i{border-color:var(--deep);border-top-color:transparent;animation:spin .8s linear infinite}
 @keyframes spin{to{transform:rotate(360deg)}}
 @media(prefers-reduced-motion:reduce){.steps li.run i{animation:none}}
-.result{border-radius:12px;padding:16px;margin-top:16px;border:1px solid var(--line)}
+.result{border-radius:14px;padding:16px;margin-top:16px;border:1px solid var(--line)}
 .result h3{margin:8px 0 6px;font-size:20px}
 .facts{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px;margin-top:12px}
-.facts div{background:var(--bg);border-radius:8px;padding:8px 10px;font-size:14px}
+.facts div{background:var(--field);border-radius:10px;padding:8px 10px;font-size:14px}
 .facts span{display:block;color:var(--mut);font-size:13px}
-.facts .x{color:var(--bad);font-weight:600}
-table{width:100%;border-collapse:collapse;font-size:15px}
-th{text-align:left;font-size:13px;color:var(--mut);font-weight:550;padding:10px 12px;border-bottom:1px solid var(--line)}
-td{padding:12px;border-bottom:1px solid var(--line);vertical-align:middle}td:nth-child(2){white-space:nowrap}
-tbody tr{cursor:pointer}tbody tr:hover{background:var(--soft)}
+.facts .x{color:var(--bad);font-weight:600}.facts b{overflow-wrap:anywhere}
+.empty{text-align:center;color:var(--mut);padding:30px}
 .toolbar{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:14px}
 .toolbar input{flex:1 1 220px;width:auto}.toolbar select{width:auto;flex:0 1 200px}
-.bars{display:flex;align-items:flex-end;gap:6px;height:180px;padding-top:8px}
-.bars .col{flex:1;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;gap:6px;height:100%}
-.bars .stk{width:100%;max-width:34px;display:flex;flex-direction:column-reverse;border-radius:6px 6px 0 0;overflow:hidden}
-.bars .stk span{display:block}
-.bars small{font-size:13px;color:var(--mut)}
-.legend{display:flex;gap:16px;font-size:13px;color:var(--mut);margin-top:10px;flex-wrap:wrap}
-.legend span::before{content:"";display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:6px;background:var(--c)}
-.drop{border:2px dashed var(--line);border-radius:14px;padding:28px;text-align:center;cursor:pointer;background:var(--bg)}
-.drop.over{border-color:var(--brand);background:var(--soft)}
-.drop svg{width:40px;height:40px;color:var(--brand)}
+.drop{border:2px dashed var(--line);border-radius:16px;padding:28px;text-align:center;cursor:pointer;background:var(--field);display:block;font-weight:400}
+.drop.over{border-color:var(--deep);background:var(--limeS)}
+.drop svg{width:40px;height:40px;color:var(--deep)}
 .rc{display:grid;grid-template-columns:minmax(0,220px) minmax(0,1fr);gap:20px;margin-top:18px}
-.prev{background:var(--bg);border:1px solid var(--line);border-radius:12px;min-height:260px;display:grid;place-items:center;overflow:hidden}
+.prev{background:var(--field);border:1px solid var(--line);border-radius:14px;min-height:260px;display:grid;place-items:center;overflow:hidden}
 .prev img{max-width:100%;display:block}
 .meter{height:6px;background:var(--grayb);border-radius:99px;overflow:hidden;margin-top:6px}
 .meter b{display:block;height:100%;background:var(--gray)}
 .conf{display:flex;justify-content:space-between;font-size:13px;color:var(--mut);margin-top:4px}
 .prov{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:16px}
-.prov .card{display:flex;flex-direction:column;gap:6px}
-.prov .tag{align-self:flex-start}
-pre{background:var(--navy);color:#dfe5ff;border-radius:12px;padding:16px;font-size:14px;line-height:1.6;margin:0}
-.codehead{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;gap:10px}
-.empty{text-align:center;color:var(--mut);padding:30px}
-.dlg{position:fixed;inset:0;background:rgba(5,10,30,.5);display:none;align-items:center;justify-content:center;padding:16px;z-index:9}
+pre{background:var(--deep2);color:#dff0e6;border-radius:14px;padding:16px;font-size:14px;line-height:1.6;margin:0}
+.dlg{position:fixed;inset:0;background:rgba(8,20,14,.5);display:none;align-items:center;justify-content:center;padding:16px;z-index:9}
 .dlg.open{display:flex}
 .dlg .card{width:min(560px,100%);max-height:90vh;overflow:auto}
-.note{font-size:13px;color:var(--mut)}
+footer{display:flex;gap:20px;flex-wrap:wrap;justify-content:space-between;padding:16px clamp(16px,2.5vw,28px) 0;font-size:13px;color:var(--mut)}
+footer span{display:flex;gap:18px;flex-wrap:wrap}
 .mtabs{display:none}
+@media(max-width:1240px){.ov{grid-template-columns:260px minmax(0,1fr)}.ov>.col:last-child{grid-column:1/-1;grid-template-columns:repeat(auto-fit,minmax(280px,1fr))}}
+@media(max-width:980px){.ov{grid-template-columns:minmax(0,1fr)}.ov>.col:first-child{grid-template-columns:repeat(auto-fit,minmax(260px,1fr))}}
 @media(max-width:860px){
  .app{grid-template-columns:minmax(0,1fr)}
- aside{position:static;height:auto;flex-direction:row;align-items:center;padding:10px 16px;gap:10px}
- aside .ws,aside nav,.side-foot{display:none}
+ aside{position:static;height:auto;flex-direction:row;align-items:center;padding:12px 16px;border:0}
+ aside nav,.promo{display:none}
  .logo{padding:0}
- .mtabs{display:flex;gap:6px;overflow-x:auto;padding:8px 16px;background:var(--navy);position:sticky;top:0;z-index:5}
- .mtabs a{flex:none;color:#c9d0ec;text-decoration:none;padding:8px 14px;border-radius:99px;font-size:14px;min-height:40px;display:flex;align-items:center}
- .mtabs a.on{background:#2f5be0;color:#fff}
+ .mtabs{display:flex;gap:6px;overflow-x:auto;padding:8px 16px;background:var(--card);border-bottom:1px solid var(--line);position:sticky;top:0;z-index:5}
+ .mtabs a{flex:none;color:var(--mut);text-decoration:none;padding:8px 14px;border-radius:99px;font-size:14px;min-height:40px;display:flex;align-items:center}
+ .mtabs a.on{background:var(--lime);color:#14221c;font-weight:600}
  .two,.rc{grid-template-columns:minmax(0,1fr)}
+ .search,.me span{display:none}
 }
-@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--mut)}.stack td:empty{display:none}}
+@media(max-width:600px){.stats{grid-template-columns:minmax(0,1fr)}table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--mut)}.stack td:empty{display:none}}
 [hidden]{display:none!important}
 </style>
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
@@ -133,28 +202,64 @@ pre{background:var(--navy);color:#dfe5ff;border-radius:12px;padding:16px;font-si
 <body>
 <div class="app">
 <aside>
-  <div class="logo"><svg width="30" height="30" viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="8" fill="#2f5be0"/><path d="M16 6l8 3v6c0 5-3.4 9.3-8 11-4.6-1.7-8-6-8-11V9z" fill="#fff"/><path d="M12.5 16l2.5 2.5 5-5" stroke="#2f5be0" stroke-width="2.4" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>PaySure</div>
-  <div class="ws"><span>Workspace</span><b>Abebe Coffee Roasters</b></div>
+  <div class="logo"><svg width="28" height="28" viewBox="0 0 32 32" aria-hidden="true"><path d="M16 3l11 4v8c0 7-4.7 12.4-11 14-6.3-1.6-11-7-11-14V7z" fill="currentColor"/><path d="M11 16l3.5 3.5L21.5 12" stroke="#b9e88a" stroke-width="3" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>PAYSURE</div>
   <nav id="nav"></nav>
-  <div class="side-foot">Demo build · all data simulated by the PaySure Sandbox provider</div>
+  <div class="promo"><div class="ic"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#b9e88a" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l8 3v6c0 5-3.4 8.6-8 10-4.6-1.4-8-5-8-10V6z"/></svg></div><p>You're in sandbox mode. Live checks with telebirr, CBE Birr and CBE start once each provider authorises PaySure.</p><a href="#providers">See providers</a></div>
 </aside>
 <main>
   <div class="mtabs" id="mtabs"></div>
   <div class="top">
-    <div><h1 id="title">Overview</h1><p id="desc"></p></div>
-    <span class="sbx">Sandbox · test data</span>
+    <h1 id="title">Dashboard</h1>
+    <label class="search" for="gq"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg><input id="gq" type="search" placeholder="Search transaction ID" aria-label="Search transaction ID"></label>
+    <span class="sbx">Sandbox</span>
+    <a class="ibtn" href="#transactions" aria-label="Pending checks"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9M13.7 21a2 2 0 0 1-3.4 0"/></svg><i class="dot"></i></a>
+    <div class="me"><span>Hana Tesfaye</span><div class="av">HT</div></div>
   </div>
 
   <!-- OVERVIEW -->
   <section class="wrap" data-v="overview">
-    <div class="grid4" id="stats"></div>
-    <div class="two">
-      <div class="card"><h2>Verifications, last 14 days</h2><p class="sub">Outcome of every check run in this workspace</p>
-        <div class="bars" id="chart"></div>
-        <div class="legend"><span style="--c:var(--ok)">Verified</span><span style="--c:var(--bad)">Mismatch or failed</span><span style="--c:var(--warn)">Pending</span><span style="--c:var(--gray)">Not found or error</span></div>
+    <div class="ov">
+      <div class="col">
+        <div class="card hero">
+          <div class="row"><svg width="26" height="26" viewBox="0 0 32 32" aria-hidden="true"><path d="M16 3l11 4v8c0 7-4.7 12.4-11 14-6.3-1.6-11-7-11-14V7z" fill="#b9e88a"/></svg><span class="lbl">SANDBOX</span></div>
+          <h3>Abebe Coffee Roasters</h3>
+          <div class="foot"><div><div class="lbl">Verified this month</div><div class="big" id="h-amt">—</div></div><div class="meta"><div><span class="lbl">PLAN</span><b>Starter</b></div><div><span class="lbl">TEAM</span><b>4</b></div></div></div>
+        </div>
+        <div class="card qa">
+          <a href="#verify"><span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l8 3v6c0 5-3.4 8.6-8 10-4.6-1.4-8-5-8-10V6z"/><path d="M9 12l2 2 4-4"/></svg></span>Verify</a>
+          <a href="#receipts"><span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 16V4M7 9l5-5 5 5M4 16v3a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-3"/></svg></span>Receipt</a>
+          <a href="#api"><span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M8 8l-4 4 4 4M16 8l4 4-4 4"/></svg></span>API</a>
+          <a href="#transactions"><span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg></span>History</a>
+        </div>
+        <div class="card"><div class="hd" style="margin-bottom:10px"><h2>Monthly quota</h2></div>
+          <div class="lim"><span><b id="q-used">0</b> <small>of 1,000 checks used</small></span><b id="q-pct">0%</b></div><div class="bar"><b id="q-bar" style="width:0"></b></div></div>
+        <div class="card"><div class="hd"><h2>Receiving accounts</h2></div>
+          <div class="note">Verified into these accounts this month</div><div class="big2" id="ra-tot">—</div>
+          <div style="display:grid;gap:12px;margin-top:14px" id="accts"></div></div>
       </div>
-      <div class="card"><h2>Recent activity</h2><p class="sub">Click a row for details</p><div id="recent"></div>
-        <p style="margin:14px 0 0"><a href="#transactions" style="color:var(--brand);font-weight:550">View all transactions →</a></p></div>
+
+      <div class="col">
+        <div class="stats" id="stats"></div>
+        <div class="card">
+          <div class="hd"><div><h2>Verified vs blocked</h2><p class="sub">Last 12 days</p></div><div class="lg"><span style="--c:var(--deep)">Verified</span><span style="--c:var(--lime)">Blocked</span></div></div>
+          <div class="note">Total verified</div><div class="big2" id="cf-tot" style="margin-bottom:12px">—</div>
+          <div class="cf"><div class="yax" id="yax"></div><div class="cols" id="chart"></div></div>
+        </div>
+        <div class="card">
+          <div class="hd"><h2>Recent transactions</h2><a class="pill" href="#transactions" style="text-decoration:none;color:inherit">View all</a></div>
+          <div class="scroll"><table class="stack"><thead><tr><th>Transaction</th><th>Checked</th><th>Amount</th><th>Note</th><th>Status</th></tr></thead><tbody id="recent"></tbody></table></div>
+        </div>
+      </div>
+
+      <div class="col">
+        <div class="card">
+          <div class="hd" style="margin-bottom:8px"><h2>Statistic</h2><span class="note">This month</span></div>
+          <div class="tabs"><button type="button" id="tb-n" class="on">By count</button><button type="button" id="tb-a">By amount</button></div>
+          <svg class="donut" id="donut" viewBox="0 0 200 200" role="img" aria-label="Outcome breakdown"></svg>
+          <div class="leg" id="leg"></div>
+        </div>
+        <div class="card act"><div class="hd" style="margin-bottom:6px"><h2>Recent activity</h2></div><div id="act"></div></div>
+      </div>
     </div>
   </section>
 
@@ -162,7 +267,7 @@ pre{background:var(--navy);color:#dfe5ff;border-radius:12px;padding:16px;font-si
   <section class="wrap" data-v="verify" hidden>
     <div class="two">
       <form class="card" id="vform" novalidate>
-        <h2>Verify by transaction ID</h2><p class="sub">PaySure asks the provider directly and compares its answer with what you expect.</p>
+        <h2>Verify by transaction ID</h2><p class="sub" style="margin-bottom:16px">PaySure asks the provider directly and compares its answer with what you expect.</p>
         <div class="fields">
           <div><label for="v-prov">Provider</label>
             <select id="v-prov"><option value="sandbox">PaySure Sandbox (test)</option><option disabled>telebirr — awaiting authorisation</option><option disabled>CBE Birr — awaiting authorisation</option><option disabled>Commercial Bank of Ethiopia — awaiting authorisation</option></select></div>
@@ -178,7 +283,7 @@ pre{background:var(--navy);color:#dfe5ff;border-radius:12px;padding:16px;font-si
         <div style="margin-top:18px"><p class="note" style="margin:0 0 8px">Try a sandbox scenario:</p><div class="chips" id="scen"></div></div>
         <div style="margin-top:20px;display:flex;gap:10px;flex-wrap:wrap"><button class="btn pri" id="v-go" type="submit">Verify payment</button><button class="btn" type="button" id="v-rand">Random ID</button></div>
       </form>
-      <div class="card"><h2>Verification progress</h2><p class="sub">Each step is written to the audit log.</p>
+      <div class="card"><h2>Verification progress</h2><p class="sub" style="margin-bottom:16px">Each step is written to the audit log.</p>
         <ol class="steps" id="vsteps"></ol>
         <div id="vres"><p class="empty">Submit a transaction ID to see the provider's answer here.</p></div>
       </div>
@@ -189,7 +294,7 @@ pre{background:var(--navy);color:#dfe5ff;border-radius:12px;padding:16px;font-si
   <section class="wrap" data-v="transactions" hidden>
     <div class="card">
       <div class="toolbar"><input id="t-q" type="search" placeholder="Search ID, reference or amount" aria-label="Search transactions"><select id="t-s" aria-label="Filter by status"><option value="">All statuses</option></select><button class="btn" id="t-reset" type="button">Reset demo data</button></div>
-      <div class="scroll"><table class="stack"><thead><tr><th>Transaction ID</th><th>Amount</th><th>Source</th><th>Status</th><th>Checked</th></tr></thead><tbody id="t-body"></tbody></table></div>
+      <div class="scroll"><table class="stack"><thead><tr><th>Transaction</th><th>Amount</th><th>Source</th><th>Status</th><th>Checked</th></tr></thead><tbody id="t-body"></tbody></table></div>
       <p class="empty" id="t-empty" hidden>No transactions match.</p>
     </div>
   </section>
@@ -197,16 +302,16 @@ pre{background:var(--navy);color:#dfe5ff;border-radius:12px;padding:16px;font-si
   <!-- RECEIPTS -->
   <section class="wrap" data-v="receipts" hidden>
     <div class="card">
-      <h2>Upload a receipt</h2><p class="sub">JPEG, PNG or PDF. The file stays in your browser in this demo; extraction below is simulated.</p>
+      <h2>Upload a receipt</h2><p class="sub" style="margin-bottom:16px">JPEG, PNG or PDF. The file stays in your browser in this demo; extraction below is simulated.</p>
       <label class="drop" id="drop" for="r-file">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 16V4M7 9l5-5 5 5"/><path d="M4 16v3a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-3"/></svg>
-        <p style="margin:8px 0 2px;font-weight:600">Drop a receipt here, or choose a file</p><p class="note" style="margin:0">Or <button type="button" class="chip" id="r-sample" style="display:inline-flex">use a sample receipt</button></p>
+        <p style="margin:8px 0 2px;font-weight:600">Drop a receipt here, or choose a file</p><p class="note" style="margin:0">Or <button type="button" class="chip" id="r-sample">use a sample receipt</button></p>
       </label>
       <input type="file" id="r-file" accept="image/jpeg,image/png,application/pdf" hidden>
       <div class="rc" id="rbox" hidden>
         <div class="prev" id="rprev"></div>
         <div>
-          <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap"><h2 style="margin:0">Extracted fields</h2><span class="badge" id="rstat"></span></div>
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap"><h2>Extracted fields</h2><span class="badge" id="rstat"></span></div>
           <p class="note">OCR confidence is shown separately from verification. Correct anything uncertain before submitting.</p>
           <div class="f2" id="rfields"></div>
           <div style="margin-top:16px;display:flex;gap:10px;flex-wrap:wrap"><button class="btn pri" id="r-submit" type="button">Submit for verification</button><button class="btn" id="r-dismiss" type="button">Dismiss</button></div>
@@ -224,13 +329,13 @@ pre{background:var(--navy);color:#dfe5ff;border-radius:12px;padding:16px;font-si
 
   <!-- API -->
   <section class="wrap" data-v="api" hidden>
-    <div class="card"><h2>API keys</h2><p class="sub">Scoped keys for server-to-server verification. Shown once at creation.</p>
+    <div class="card"><div class="hd"><div><h2>API keys</h2><p class="sub">Scoped keys for server-to-server verification. Shown once at creation.</p></div></div>
       <div class="scroll"><table class="stack"><thead><tr><th>Name</th><th>Key</th><th>Scopes</th><th>Last used</th></tr></thead><tbody>
-        <tr style="cursor:default"><td>POS checkout</td><td class="mono">ps_test_4f9a…c21e</td><td>verifications:create</td><td>2 hours ago</td></tr>
-        <tr style="cursor:default"><td>ERP reconciliation</td><td class="mono">ps_test_8b02…7d1a</td><td>verifications:read</td><td>Yesterday</td></tr>
+        <tr><td>POS checkout</td><td class="mono">ps_test_4f9a…c21e</td><td>verifications:create</td><td>2 hours ago</td></tr>
+        <tr><td>ERP reconciliation</td><td class="mono">ps_test_8b02…7d1a</td><td>verifications:read</td><td>Yesterday</td></tr>
       </tbody></table></div></div>
     <div class="card">
-      <div class="codehead"><h2 style="margin:0">Verify a payment</h2><button class="btn" id="copy" type="button">Copy</button></div>
+      <div class="hd"><h2>Verify a payment</h2><button class="btn" id="copy" type="button">Copy</button></div>
 <pre id="code"><code>curl https://api.paysure.example/v1/verifications \
   -H "Authorization: Bearer ps_test_…" \
   -H "Content-Type: application/json" \
@@ -241,7 +346,7 @@ pre{background:var(--navy);color:#dfe5ff;border-radius:12px;padding:16px;font-si
     "currency": "ETB",
     "receivingAccountId": "acc_main"
   }'</code></pre>
-      <p class="note" style="margin:12px 0 0">Response <code>201</code></p>
+      <p class="note" style="margin:12px 0 8px">Response <code>201</code></p>
 <pre><code>{
   "id": "ver_01JF8…",
   "status": "VERIFIED",
@@ -252,23 +357,25 @@ pre{background:var(--navy);color:#dfe5ff;border-radius:12px;padding:16px;font-si
       <p class="note">Example endpoint and keys for illustration; signed webhooks deliver status changes for pending payments.</p>
     </div>
   </section>
+
+  <footer><span>© 2026 PaySure · demo build, all data simulated</span><span><a href="#providers" style="color:inherit">Providers</a><a href="#api" style="color:inherit">Developers</a></span></footer>
 </main>
 </div>
 
-<div class="dlg" id="dlg" role="dialog" aria-modal="true" aria-labelledby="dlg-t"><div class="card"><div style="display:flex;justify-content:space-between;gap:10px;align-items:start"><h2 id="dlg-t">Transaction</h2><button class="btn" id="dlg-x" type="button" aria-label="Close">Close</button></div><div id="dlg-b"></div></div></div>
+<div class="dlg" id="dlg" role="dialog" aria-modal="true" aria-labelledby="dlg-t"><div class="card"><div style="display:flex;justify-content:space-between;gap:10px;align-items:start"><h2 id="dlg-t" class="mono">Transaction</h2><button class="btn" id="dlg-x" type="button">Close</button></div><div id="dlg-b"></div></div></div>
 
 <script>
 {
 const ic={
 overview:'<path d="M3 13h8V3H3zM13 21h8V11h-8zM3 21h8v-6H3zM13 3v6h8V3z"/>',
 verify:'<path d="M12 3l8 3v6c0 5-3.4 8.6-8 10-4.6-1.4-8-5-8-10V6z"/><path d="M9 12l2 2 4-4"/>',
-transactions:'<path d="M4 6h16M4 12h16M4 18h10"/>',
+transactions:'<path d="M7 4L3 8l4 4M3 8h14M17 20l4-4-4-4M21 16H7"/>',
 receipts:'<path d="M6 3h12v18l-3-2-3 2-3-2-3 2z"/><path d="M9 8h6M9 12h6"/>',
 providers:'<path d="M3 10l9-6 9 6M5 10v9h14v-9M9 19v-5h6v5"/>',
 api:'<path d="M8 8l-4 4 4 4M16 8l4 4-4 4M13 6l-2 12"/>'};
-const views=[["overview","Overview","How payments to your workspace checked out"],["verify","Verify payment","Confirm a payment with the provider before you deliver"],["transactions","Transactions","Every verification attempt, newest first"],["receipts","Receipts","Read a receipt, correct it, then verify it at the source"],["providers","Providers","Payment providers PaySure can check against"],["api","Developers","Verify payments from checkout, POS or ERP"]];
+const views=[["overview","Dashboard"],["verify","Verify payment"],["transactions","Transactions"],["receipts","Receipts"],["providers","Providers"],["api","Developers"]];
 const svg=k=>`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ic[k]}</svg>`;
-document.getElementById('nav').innerHTML=views.map(([k,n])=>`<a href="#${k}" data-k="${k}">${svg(k)}${n}</a>`).join('');
+document.getElementById('nav').innerHTML=views.map(([k,n])=>`<a href="#${k}" data-k="${k}">${svg(k)}${n}${k==='receipts'?'<span class="cnt">2</span>':''}</a>`).join('');
 document.getElementById('mtabs').innerHTML=views.map(([k,n])=>`<a href="#${k}" data-k="${k}">${n}</a>`).join('');
 
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -278,6 +385,9 @@ const SCEN=[["1","VERIFIED","Matches amount, currency and receiver"],["2","MISMA
 const CH="ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
 const rid=d=>"SBX"+(d||String(1+Math.floor(Math.random()*7)))+Array.from({length:8},()=>CH[Math.floor(Math.random()*CH.length)]).join('');
 const money=(a,c)=>`${c} ${Number(a).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2})}`;
+const money0=(a,c)=>`${c} ${Math.round(a).toLocaleString('en-US')}`;
+const short=a=>a>=1e6?(a/1e6).toFixed(1)+'M':a>=1e3?(a/1e3).toFixed(a>=1e4?0:1)+'K':String(Math.round(a));
+const PEOPLE=[["Hana Tesfaye","HT","#b9e88a"],["Dawit Mekonnen","DM","#cfe3d8"],["Selam Abebe","SA","#f6dfb0"],["API · POS checkout","API","#dfe7f7"]];
 
 /* sandbox adapter, mirroring services/providers/sandbox.adapter.js */
 function sandbox(q){
@@ -305,9 +415,9 @@ function seed(){
     for(let j=0;j<n;j++){
       const d=String(w[Math.floor(r()*w.length)]),amt=(150+Math.floor(r()*40)*50).toFixed(2);
       const id="SBX"+d+Array.from({length:8},()=>CH[Math.floor(r()*CH.length)]).join('');
-      const q={id,amount:amt,currency:"ETB",receiver:"1000123456789"};
+      const q={id,amount:amt,currency:"ETB",receiver:r()<.7?"1000123456789":"0911223344"};
       const res=sandbox(q);
-      out.push({...q,ref:refs[Math.floor(r()*refs.length)],source:r()<.3?"Receipt":r()<.6?"API":"Dashboard",status:res.status,facts:res.facts,why:res.why,at:now-day*864e5-Math.floor(r()*8)*36e5});
+      out.push({...q,ref:refs[Math.floor(r()*refs.length)],source:r()<.3?"Receipt":r()<.6?"API":"Dashboard",by:Math.floor(r()*4),status:res.status,facts:res.facts,why:res.why,at:now-day*864e5-Math.floor(r()*8)*36e5});
     }
   }
   return out.sort((a,b)=>b.at-a.at);
@@ -317,28 +427,60 @@ try{tx=JSON.parse(localStorage.getItem(KEY))}catch(e){}
 if(!Array.isArray(tx))tx=seed();
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(tx))}catch(e){}};
 const ago=t=>{const m=Math.round((Date.now()-t)/6e4);if(m<1)return"Just now";if(m<60)return m+" min ago";const h=Math.round(m/60);if(h<24)return h+" h ago";const d=Math.round(h/24);return d===1?"Yesterday":d+" days ago"};
+const dstr=t=>new Date(t).toLocaleDateString('en-GB',{day:'numeric',month:'short'});
+const tstr=t=>new Date(t).toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit'});
+const sum=a=>a.reduce((x,t)=>x+Number(t.amount),0);
 
 /* overview */
+const GROUPS=[["Verified",["VERIFIED"],"#1d4a3a","#e6f6ec"],["Blocked",["MISMATCH","FAILED"],"#b9e88a","#eef9e2"],["Pending",["PENDING"],"#d6d9d4","#f0f2ef"],["Not found",["NOT_FOUND"],"#e8ebe6","#f4f6f3"],["Provider error",["PROVIDER_ERROR"],"#a7b3ad","#eef1ee"]];
+let dmode='n',sel=-1;
 function renderOverview(){
-  const c=k=>tx.filter(t=>t.status===k).length,n=tx.length,v=c("VERIFIED");
-  const blocked=tx.filter(t=>["MISMATCH","FAILED","NOT_FOUND"].includes(t.status));
-  const saved=blocked.reduce((a,t)=>a+Number(t.amount),0);
-  document.getElementById('stats').innerHTML=[
-    ["hero","Payments verified",v,`${n?Math.round(v/n*100):0}% of ${n} checks`],
-    ["","Bad claims caught",blocked.length,`${money(saved,"ETB")} not handed over`],
-    ["","Waiting on provider",c("PENDING"),"Re-checked automatically"],
-    ["","Receipts to review",2,"OCR fields need a second look"]
-  ].map(([cl,k,v,d])=>`<div class="card stat ${cl}"><div class="k">${k}</div><div class="v">${v}</div><div class="d">${d}</div></div>`).join('');
-  const days=[];
-  for(let i=13;i>=0;i--){const d=new Date();d.setHours(0,0,0,0);d.setDate(d.getDate()-i);days.push(d)}
-  const grp=t=>t==="VERIFIED"?0:["MISMATCH","FAILED"].includes(t)?1:t==="PENDING"?2:3;
-  const cols=days.map(d=>{const e=+d+864e5,g=[0,0,0,0];tx.forEach(t=>{if(t.at>=+d&&t.at<e)g[grp(t.status)]++});return{d,g}});
-  const max=Math.max(1,...cols.map(c=>c.g.reduce((a,b)=>a+b,0)));
-  const cc=["var(--ok)","var(--bad)","var(--warn)","var(--gray)"];
-  document.getElementById('chart').innerHTML=cols.map(({d,g},i)=>{const tot=g.reduce((a,b)=>a+b,0);return`<div class="col" title="${tot} checks"><div class="stk" style="height:${tot/max*100}%">${g.map((x,j)=>x?`<span style="height:${x/tot*100}%;background:${cc[j]}"></span>`:'').join('')}</div><small>${i%2?'':d.getDate()}</small></div>`}).join('');
-  document.getElementById('recent').innerHTML=`<table class="stack"><thead><tr><th>ID</th><th>Amount</th><th>Status</th></tr></thead><tbody>${tx.slice(0,6).map(row3).join('')}</tbody></table>`;
+  const ms=new Date();ms.setDate(1);ms.setHours(0,0,0,0);
+  const month=tx.filter(t=>t.at>=+ms);
+  const ver=tx.filter(t=>t.status==="VERIFIED"),blk=tx.filter(t=>["MISMATCH","FAILED"].includes(t.status));
+  const vm=month.filter(t=>t.status==="VERIFIED");
+  document.getElementById('h-amt').textContent=money0(sum(vm),"ETB");
+  const used=month.length;document.getElementById('q-used').textContent=used;
+  document.getElementById('q-pct').textContent=(used/10).toFixed(1)+'%';document.getElementById('q-bar').style.width=Math.min(100,used/10)+'%';
+  const acc=[["CBE main","1000123456789","CBE",120000],["telebirr wallet","0911223344","TB",40000]];
+  document.getElementById('ra-tot').textContent=money0(sum(vm),"ETB");
+  document.getElementById('accts').innerHTML=acc.map(([n,num,i,goal])=>{const s=sum(vm.filter(t=>t.receiver===num)),p=Math.round(s/goal*100);return`<div class="plan"><div class="t"><i>${i}</i>${n}</div><div class="bar"><b style="width:${Math.min(100,p)}%"></b></div><div class="n"><span><b>${money(s,"ETB")}</b> · ${p}%</span><span>Target ${short(goal)}</span></div></div>`}).join('')+'<p class="note" style="margin:0">Targets are sample values.</p>';
+  const half=+Date.now()-7*864e5,cmp=(arr)=>{const a=arr.filter(t=>t.at>=half).length,b=arr.filter(t=>t.at<half&&t.at>=half-7*864e5).length;return b?Math.round((a-b)/b*100):0};
+  const pend=tx.filter(t=>t.status==="PENDING");
+  const st=[["verify","Verified amount",money0(sum(ver),"ETB"),cmp(ver),1],["transactions","Blocked claims",money0(sum(blk),"ETB"),cmp(blk),0],["receipts","Awaiting provider",money0(sum(pend),"ETB"),cmp(pend),0]];
+  document.getElementById('stats').innerHTML=st.map(([k,l,v,d,good])=>`<div class="card stat"><div class="ic">${svg(k)}</div><span class="delta ${(d>=0)===!!good?'up':'dn'}">${d>=0?'↑':'↓'} ${Math.abs(d)}% vs prior week</span><div class="v">${v}</div><div class="k">${l}</div></div>`).join('');
+  /* chart */
+  const days=[];for(let i=11;i>=0;i--){const d=new Date();d.setHours(0,0,0,0);d.setDate(d.getDate()-i);days.push(+d)}
+  const cols=days.map(d=>{const day=tx.filter(t=>t.at>=d&&t.at<d+864e5);return{d,v:sum(day.filter(t=>t.status==="VERIFIED")),b:sum(day.filter(t=>["MISMATCH","FAILED"].includes(t.status)))}});
+  const mx=Math.max(1,...cols.map(c=>Math.max(c.v,c.b)));const top=Math.ceil(mx/2000)*2000;
+  document.getElementById('cf-tot').textContent=money0(cols.reduce((a,c)=>a+c.v,0),"ETB");
+  document.getElementById('yax').innerHTML=[top,top/2,0,-top/2,-top].map(v=>`<span>${v<0?'−':''}${short(Math.abs(v))}</span>`).join('');
+  const ch=document.getElementById('chart');
+  ch.innerHTML=cols.map((c,i)=>`<div class="cc${i===sel?' on':''}" data-i="${i}" tabindex="0" aria-label="${dstr(c.d)}: verified ${money(c.v,'ETB')}, blocked ${money(c.b,'ETB')}"><div class="u" style="height:${c.v/top*100}%"></div><div class="d" style="height:${c.b/top*100}%"></div><small>${new Date(c.d).getDate()}</small></div>`).join('')+'<div class="tip" id="tip" hidden></div>';
+  const showTip=i=>{const c=cols[i],el=ch.children[i],tip=document.getElementById('tip');tip.hidden=false;tip.innerHTML=`<b>${dstr(c.d)}</b><div><span>Verified</span><b>${money(c.v,'ETB')}</b></div><div><span>Blocked</span><b>${money(c.b,'ETB')}</b></div>`;tip.style.left=Math.min(Math.max(el.offsetLeft+el.offsetWidth/2,80),ch.clientWidth-80)+'px';tip.style.top='0px'};
+  ch.onmouseover=e=>{const c=e.target.closest('.cc');if(c)showTip(+c.dataset.i)};
+  ch.onfocusin=e=>{const c=e.target.closest('.cc');if(c)showTip(+c.dataset.i)};
+  ch.onmouseleave=()=>{document.getElementById('tip').hidden=true};
+  /* recent */
+  document.getElementById('recent').innerHTML=tx.slice(0,5).map(t=>`<tr data-id="${esc(t.id)}" tabindex="0"><td><span class="mono">${esc(t.id)}</span><small>${esc(t.source)}</small></td><td>${dstr(t.at)}<small>${tstr(t.at)}</small></td><td class="amt">${money(t.amount,esc(t.currency))}</td><td>${esc(t.ref||'')}</td><td>${badge(t.status)}</td></tr>`).join('');
+  renderDonut(month.length?month:tx);
+  /* activity */
+  const today=new Date();today.setHours(0,0,0,0);
+  const verb={VERIFIED:"verified",MISMATCH:"flagged a mismatch on",FAILED:"found a reversed payment",PENDING:"is waiting on",NOT_FOUND:"couldn't find",PROVIDER_ERROR:"hit a provider timeout on"};
+  const item=t=>{const p=PEOPLE[t.by??0];return`<li><div class="av" style="background:${p[2]};color:#14221c">${p[1]}</div><div><b>${p[0]}</b> ${verb[t.status]} <span class="mono">${esc(t.id)}</span><small>${tstr(t.at)} · ${money(t.amount,esc(t.currency))}</small></div></li>`};
+  const td=tx.filter(t=>t.at>=+today).slice(0,3),yd=tx.filter(t=>t.at<+today&&t.at>=+today-864e5).slice(0,3);
+  document.getElementById('act').innerHTML=(td.length?`<h4>Today</h4><ul>${td.map(item).join('')}</ul>`:'')+(yd.length?`<h4>Yesterday</h4><ul>${yd.map(item).join('')}</ul>`:'');
 }
-const row3=t=>`<tr data-id="${esc(t.id)}" tabindex="0"><td class="mono">${esc(t.id)}</td><td>${money(t.amount,esc(t.currency))}</td><td>${badge(t.status)}</td></tr>`;
+function renderDonut(src){
+  const vals=GROUPS.map(g=>{const a=src.filter(t=>g[1].includes(t.status));return dmode==='n'?a.length:sum(a)});
+  const tot=vals.reduce((a,b)=>a+b,0)||1;const R=72,C=2*Math.PI*R;let off=0;
+  const segs=vals.map((v,i)=>{const len=v/tot*C,gap=vals.filter(x=>x).length>1?3:0,s=`<circle cx="100" cy="100" r="${R}" fill="none" stroke="${GROUPS[i][2]}" stroke-width="26" stroke-dasharray="${Math.max(0,len-gap)} ${C}" stroke-dashoffset="${-off}" transform="rotate(-90 100 100)"/>`;off+=len;return v?s:''}).join('');
+  document.getElementById('donut').innerHTML=`<circle cx="100" cy="100" r="50" fill="var(--limeS)"/>${segs}<text x="100" y="94" text-anchor="middle" font-size="11" fill="var(--mut)">${dmode==='n'?'Total checks':'Total ETB'}</text><text x="100" y="118" text-anchor="middle" font-size="22" font-weight="700" fill="var(--ink)">${dmode==='n'?tot:short(tot)}</text>`;
+  document.getElementById('leg').innerHTML=GROUPS.map((g,i)=>`<div><em style="background:${g[3]};color:#14221c;border:1px solid ${g[2]}">${Math.round(vals[i]/tot*100)}%</em>${g[0]}<b>${dmode==='n'?vals[i]:money(vals[i],'ETB')}</b></div>`).join('');
+}
+const tbn=document.getElementById('tb-n'),tba=document.getElementById('tb-a');
+tbn.addEventListener('click',()=>{dmode='n';tbn.classList.add('on');tba.classList.remove('on');renderOverview()});
+tba.addEventListener('click',()=>{dmode='a';tba.classList.add('on');tbn.classList.remove('on');renderOverview()});
 
 /* transactions */
 const tq=document.getElementById('t-q'),ts=document.getElementById('t-s');
@@ -346,10 +488,11 @@ ts.innerHTML+=Object.keys(MSG).map(k=>`<option value="${k}">${LABEL[k]}</option>
 function renderTx(){
   const q=tq.value.trim().toLowerCase(),s=ts.value;
   const rows=tx.filter(t=>(!s||t.status===s)&&(!q||[t.id,t.ref,t.amount].join(' ').toLowerCase().includes(q)));
-  document.getElementById('t-body').innerHTML=rows.map(t=>`<tr data-id="${esc(t.id)}" tabindex="0"><td><span class="mono">${esc(t.id)}</span><br><span class="note">${esc(t.ref||'')}</span></td><td>${money(t.amount,esc(t.currency))}</td><td>${esc(t.source)}</td><td>${badge(t.status)}</td><td>${ago(t.at)}</td></tr>`).join('');
+  document.getElementById('t-body').innerHTML=rows.map(t=>`<tr data-id="${esc(t.id)}" tabindex="0"><td><span class="mono">${esc(t.id)}</span><small>${esc(t.ref||'')}</small></td><td class="amt">${money(t.amount,esc(t.currency))}</td><td>${esc(t.source)}</td><td>${badge(t.status)}</td><td>${ago(t.at)}</td></tr>`).join('');
   document.getElementById('t-empty').hidden=rows.length>0;
 }
 tq.addEventListener('input',renderTx);ts.addEventListener('change',renderTx);
+document.getElementById('gq').addEventListener('input',e=>{tq.value=e.target.value;if(location.hash!=='#transactions')location.hash='transactions';renderTx()});
 document.getElementById('t-reset').addEventListener('click',()=>{tx=seed();save();renderAll()});
 
 /* detail dialog */
@@ -391,7 +534,7 @@ async function runVerify(q,source,out,stepsOn){
   const dup=tx.find(t=>t.id===q.id&&t.status==="VERIFIED");
   let res=sandbox(q),note='';
   if(dup){note=`<p class="note">This ID was already verified ${ago(dup.at)} for ${esc(dup.ref||'another order')}. A payment can only be claimed once.</p>`;res={status:"MISMATCH",facts:dup.facts,why:null}}
-  const t={...q,source,status:res.status,facts:res.facts,why:res.why,at:Date.now()};
+  const t={...q,source,by:0,status:res.status,facts:res.facts,why:res.why,at:Date.now()};
   if(!dup){tx.unshift(t);save();renderAll()}
   out.innerHTML=`<div class="result">${badge(t.status)}<h3>${dup?'Duplicate claim':LABEL[t.status]}</h3><p style="margin:0">${dup?'This payment has already been used.':MSG[t.status]}</p>${note}${factsHtml(t)}</div>`;
 }
@@ -413,7 +556,7 @@ document.getElementById('vform').addEventListener('submit',async e=>{
 /* receipts */
 const drop=document.getElementById('drop'),rfile=document.getElementById('r-file'),rbox=document.getElementById('rbox');
 let rec=null;
-const sampleSvg=()=>{const id=rec.fields.id.v;return`<svg viewBox="0 0 220 300" width="220" role="img" aria-label="Sample receipt"><rect width="220" height="300" fill="#fff"/><rect width="220" height="46" fill="#2f5be0"/><text x="16" y="29" fill="#fff" font-family="Geist,sans-serif" font-weight="700" font-size="15">PaySure Sandbox</text><g font-family="Geist,sans-serif" font-size="11" fill="#5d6585"><text x="16" y="74">Transfer receipt</text><text x="16" y="104">Transaction ID</text><text x="16" y="146">Amount</text><text x="16" y="188">To</text><text x="16" y="230">Date</text><text x="16" y="282" font-size="9">Simulated test receipt</text></g><g font-family="Geist Mono,monospace" font-size="13" fill="#0e1430"><text x="16" y="121">${id}</text><text x="16" y="163">ETB 2,400.00</text><text x="16" y="205">1000123456789</text><text x="16" y="247">15 Dec 2026 09:12</text></g><path d="M0 300l10-8 10 8 10-8 10 8 10-8 10 8 10-8 10 8 10-8 10 8 10-8 10 8 10-8 10 8 10-8 10 8 10-8 10 8 10-8 10 8 10-8 10 8" fill="var(--bg)"/></svg>`};
+const sampleSvg=()=>{const id=rec.fields.id.v;return`<svg viewBox="0 0 220 300" width="220" role="img" aria-label="Sample receipt"><rect width="220" height="300" fill="#fff"/><rect width="220" height="46" fill="#1d4a3a"/><text x="16" y="29" fill="#b9e88a" font-family="Outfit,sans-serif" font-weight="700" font-size="15">PaySure Sandbox</text><g font-family="Outfit,sans-serif" font-size="11" fill="#6c7a73"><text x="16" y="74">Transfer receipt</text><text x="16" y="104">Transaction ID</text><text x="16" y="146">Amount</text><text x="16" y="188">To</text><text x="16" y="230">Date</text><text x="16" y="282" font-size="9">Simulated test receipt</text></g><g font-family="JetBrains Mono,monospace" font-size="13" fill="#14221c"><text x="16" y="121">${id}</text><text x="16" y="163">ETB 2,400.00</text><text x="16" y="205">1000123456789</text><text x="16" y="247">15 Dec 2026 09:12</text></g></svg>`};
 function loadReceipt(file){
   const sample=!file;
   rec={sample,status:"READY",fields:{
@@ -455,7 +598,7 @@ document.getElementById('provs').innerHTML=[
   ["telebirr","Mobile money wallet.","Awaiting authorisation","PENDING","ETB"],
   ["CBE Birr","Commercial Bank of Ethiopia mobile wallet.","Awaiting authorisation","PENDING","ETB"],
   ["Commercial Bank of Ethiopia","Bank transfers between CBE accounts.","Awaiting authorisation","PENDING","ETB"]
-].map(([n,d,s,c,cur])=>`<div class="card"><span class="badge ${c} tag">${s}</span><h2 style="margin-top:8px">${n}</h2><p class="sub" style="margin:0">${d}</p><p class="note" style="margin:6px 0 0">Currencies: ${cur}</p></div>`).join('');
+].map(([n,d,s,c,cur])=>`<div class="card"><span class="badge ${c}">${s}</span><h2 style="margin-top:10px">${n}</h2><p class="sub">${d}</p><p class="note" style="margin:6px 0 0">Currencies: ${cur}</p></div>`).join('');
 
 /* api copy */
 document.getElementById('copy').addEventListener('click',async e=>{try{await navigator.clipboard.writeText(document.getElementById('code').textContent);e.target.textContent="Copied"}catch(err){e.target.textContent="Select and copy"}setTimeout(()=>e.target.textContent="Copy",1600)});
@@ -465,8 +608,7 @@ function route(){
   const k=views.some(v=>v[0]===location.hash.slice(1))?location.hash.slice(1):"overview";
   document.querySelectorAll('[data-v]').forEach(s=>s.hidden=s.dataset.v!==k);
   document.querySelectorAll('[data-k]').forEach(a=>a.classList.toggle('on',a.dataset.k===k));
-  const v=views.find(x=>x[0]===k);
-  document.getElementById('title').textContent=v[1];document.getElementById('desc').textContent=v[2];
+  document.getElementById('title').textContent=views.find(x=>x[0]===k)[1];
   dlg.classList.remove('open');
 }
 function renderAll(){renderOverview();renderTx()}
