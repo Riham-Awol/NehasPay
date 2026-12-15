@@ -91,6 +91,11 @@ sudo -u postgres createdb -O paysure paysure_dev
 sudo -u postgres createdb -O paysure paysure_test
 ```
 
+## Deployment
+
+Docker image and a one-step Render Blueprint (web service + PostgreSQL): see
+[docs/DEPLOYMENT.md](./docs/DEPLOYMENT.md).
+
 ## Commands
 
 | Command                             | Purpose                                                                                        |

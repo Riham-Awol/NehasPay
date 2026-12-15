@@ -1,0 +1,44 @@
+# Render Blueprint — PaySure preview deployment (web service + PostgreSQL).
+# Dashboard → New → Blueprint → pick this repository and branch.
+# See docs/DEPLOYMENT.md for what each setting means and how to go to production.
+
+databases:
+  - name: paysure-db
+    plan: free
+    databaseName: paysure
+    user: paysure
+
+services:
+  - type: web
+    name: paysure
+    runtime: docker
+    plan: free
+    dockerfilePath: ./Dockerfile
+    healthCheckPath: /api/health
+    envVars:
+      - key: DATABASE_URL
+        fromDatabase:
+          name: paysure-db
+          property: connectionString
+      - key: AUTH_SECRET
+        generateValue: true
+      # Public URL of this service, e.g. https://paysure.onrender.com. Also used
+      # at build time (inlined into the browser bundle) and in email links.
+      - key: NEXT_PUBLIC_APP_URL
+        sync: false
+      - key: NEXT_PUBLIC_APP_NAME
+        value: PaySure
+      # Preview mode: Sandbox provider on, built-in file checks instead of ClamAV.
+      # "staging"/"production" additionally require SMTP and ClamAV (see docs).
+      - key: APP_ENV
+        value: development
+      - key: TRUST_PROXY
+        value: "true"
+      # "console" prints verification links to the service log. Set to "smtp"
+      # and add SMTP_URL to email real users.
+      - key: MAIL_TRANSPORT
+        value: console
+      - key: MAIL_FROM
+        value: PaySure <no-reply@paysure.local>
+      - key: LOG_LEVEL
+        value: info
