@@ -7,14 +7,14 @@ export function LogoMark({ className }) {
       <rect width="32" height="32" rx="8" className="fill-brand" />
       <path
         d="M16 6.5 8.5 9.4v6.1c0 4.7 3.1 8.6 7.5 10 4.4-1.4 7.5-5.3 7.5-10V9.4L16 6.5Z"
-        className="fill-white/15 stroke-white"
+        className="stroke-lime fill-white/10"
         strokeWidth="1.6"
         strokeLinejoin="round"
       />
       <path
         d="m12.4 15.9 2.5 2.5 4.9-5"
         fill="none"
-        className="stroke-white"
+        className="stroke-lime"
         strokeWidth="2"
         strokeLinecap="round"
         strokeLinejoin="round"
@@ -36,6 +36,7 @@ export function Logo({ href = "/", className, inverted = false, showText = true 
           className={cn(
             "text-lg font-semibold tracking-tight",
             inverted ? "text-white" : "text-navy-950",
+            "font-bold tracking-wide uppercase",
           )}
         >
           PaySure

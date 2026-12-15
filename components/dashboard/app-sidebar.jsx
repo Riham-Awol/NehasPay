@@ -1,6 +1,7 @@
 "use client";
 
-import { PanelLeftClose, PanelLeftOpen } from "lucide-react";
+import { PanelLeftClose, PanelLeftOpen, Plug } from "lucide-react";
+import Link from "next/link";
 import { Logo, LogoMark } from "@/components/shared/logo";
 import { Sheet, SheetContent, SheetDescription, SheetTitle } from "@/components/ui/sheet";
 import { useSidebar } from "@/hooks/use-sidebar";
@@ -14,7 +15,7 @@ function SidebarBody({ collapsed, tenant }) {
       <div
         className={cn("flex h-16 shrink-0 items-center px-4", collapsed && "justify-center px-0")}
       >
-        {collapsed ? <LogoMark /> : <Logo href="/dashboard" inverted />}
+        {collapsed ? <LogoMark /> : <Logo href="/dashboard" />}
       </div>
       <div className="px-3 pb-4">
         <WorkspaceSwitcher
@@ -31,6 +32,30 @@ function SidebarBody({ collapsed, tenant }) {
   );
 }
 
+/** Dark-green call-out at the foot of the sidebar (reference design's "Get Pro" card). */
+function SandboxPromo() {
+  return (
+    <div className="bg-primary relative mx-3 mb-3 overflow-hidden rounded-2xl p-4 text-sm text-white/85">
+      <span
+        aria-hidden="true"
+        className="absolute -top-8 -right-8 size-24 rounded-full bg-white/10"
+      />
+      <span className="text-lime mb-3 flex size-9 items-center justify-center rounded-xl bg-white/12">
+        <Plug className="size-4" aria-hidden="true" />
+      </span>
+      <p className="relative mb-3 leading-snug">
+        Live checks with telebirr, CBE Birr and CBE start once each provider authorises PaySure.
+      </p>
+      <Link
+        href="/dashboard/providers"
+        className="bg-lime text-navy-950 inline-flex h-9 items-center rounded-lg px-4 font-semibold hover:opacity-90"
+      >
+        See providers
+      </Link>
+    </div>
+  );
+}
+
 /** Desktop: fixed, collapsible rail. Mobile: slide-over drawer. */
 export function AppSidebar({ tenant }) {
   const { collapsed, toggleCollapsed, mobileOpen, setMobileOpen } = useSidebar();
@@ -44,12 +69,13 @@ export function AppSidebar({ tenant }) {
         )}
       >
         <SidebarBody collapsed={collapsed} tenant={tenant} />
+        {!collapsed && <SandboxPromo />}
         <div className="border-sidebar-border border-t p-3">
           <button
             type="button"
             onClick={toggleCollapsed}
             className={cn(
-              "text-sidebar-muted hover:bg-sidebar-accent/60 flex h-9 w-full items-center gap-3 rounded-md px-3 text-sm transition-colors hover:text-white",
+              "text-sidebar-muted hover:bg-muted hover:text-foreground flex h-9 w-full items-center gap-3 rounded-xl px-3 text-sm transition-colors",
               collapsed && "justify-center px-0",
             )}
             aria-label={collapsed ? "Expand sidebar" : "Collapse sidebar"}
@@ -67,7 +93,7 @@ export function AppSidebar({ tenant }) {
       <Sheet open={mobileOpen} onOpenChange={setMobileOpen}>
         <SheetContent
           side="left"
-          className="border-sidebar-border bg-sidebar text-sidebar-foreground gap-0 p-0 [&>button]:text-white"
+          className="border-sidebar-border bg-sidebar text-sidebar-foreground gap-0 p-0"
         >
           <SheetTitle className="sr-only">Dashboard navigation</SheetTitle>
           <SheetDescription className="sr-only">

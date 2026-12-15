@@ -19,17 +19,14 @@ export default function AuthLayout({ children }) {
           </h2>
           <ul className="mt-8 space-y-4">
             {highlights.map((item) => (
-              <li key={item} className="text-sidebar-foreground flex items-start gap-3">
-                <CheckCircle2
-                  className="text-sidebar-primary mt-0.5 size-5 shrink-0"
-                  aria-hidden="true"
-                />
+              <li key={item} className="text-ondark flex items-start gap-3">
+                <CheckCircle2 className="text-lime mt-0.5 size-5 shrink-0" aria-hidden="true" />
                 {item}
               </li>
             ))}
           </ul>
         </div>
-        <p className="text-sidebar-muted relative mt-12 text-xs">
+        <p className="text-ondark-muted relative mt-12 text-xs">
           © {new Date().getFullYear()} PaySure
         </p>
       </aside>

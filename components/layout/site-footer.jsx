@@ -31,11 +31,11 @@ const columns = [
 
 export function SiteFooter() {
   return (
-    <footer className="bg-navy-950 text-sidebar-foreground border-t">
+    <footer className="bg-navy-950 text-ondark border-t">
       <div className="container-page grid gap-10 py-14 md:grid-cols-[1.5fr_repeat(3,1fr)]">
         <div className="max-w-xs">
           <Logo inverted />
-          <p className="text-sidebar-muted mt-4 text-sm leading-relaxed">{siteConfig.tagline}.</p>
+          <p className="text-ondark-muted mt-4 text-sm leading-relaxed">{siteConfig.tagline}.</p>
         </div>
         {columns.map((col) => (
           <div key={col.title}>
@@ -45,7 +45,7 @@ export function SiteFooter() {
                 <li key={link.label}>
                   <Link
                     href={link.href}
-                    className="text-sidebar-muted text-sm transition-colors hover:text-white"
+                    className="text-ondark-muted text-sm transition-colors hover:text-white"
                   >
                     {link.label}
                   </Link>
@@ -55,8 +55,8 @@ export function SiteFooter() {
           </div>
         ))}
       </div>
-      <div className="border-sidebar-border border-t">
-        <div className="container-page text-sidebar-muted flex flex-col gap-2 py-6 text-xs sm:flex-row sm:justify-between">
+      <div className="border-ondark-border border-t">
+        <div className="container-page text-ondark-muted flex flex-col gap-2 py-6 text-xs sm:flex-row sm:justify-between">
           <p>© {new Date().getFullYear()} PaySure. All rights reserved.</p>
           <p>Built for Ethiopia. Designed for global scale.</p>
         </div>

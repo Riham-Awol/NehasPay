@@ -1,3 +1,4 @@
+import "@fontsource-variable/outfit";
 import { GeistMono } from "geist/font/mono";
 import { GeistSans } from "geist/font/sans";
 import { TooltipProvider } from "@/components/ui/tooltip";
@@ -22,7 +23,7 @@ export const metadata = {
 };
 
 export const viewport = {
-  themeColor: "#0f1a3a",
+  themeColor: "#1d4a3a",
   width: "device-width",
   initialScale: 1,
 };

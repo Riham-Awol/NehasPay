@@ -24,9 +24,10 @@ export function DeveloperSection() {
           <SectionHeading
             align="left"
             eyebrow="For developers"
+            eyebrowClassName="text-lime"
             title={<span className="text-white">Verification as an API call</span>}
             description={
-              <span className="text-sidebar-foreground">
+              <span className="text-ondark">
                 Build verification into checkout, delivery and reconciliation workflows with a
                 clean, versioned REST API.
               </span>
@@ -34,26 +35,24 @@ export function DeveloperSection() {
           />
           <ul className="mt-8 space-y-3">
             {points.map((point) => (
-              <li key={point} className="text-sidebar-foreground flex items-start gap-3 text-sm">
-                <Check className="text-sidebar-primary mt-0.5 size-4 shrink-0" aria-hidden="true" />
+              <li key={point} className="text-ondark flex items-start gap-3 text-sm">
+                <Check className="text-lime mt-0.5 size-4 shrink-0" aria-hidden="true" />
                 {point}
               </li>
             ))}
           </ul>
-          <p className="text-sidebar-muted mt-6 text-xs">
+          <p className="text-ondark-muted mt-6 text-xs">
             API preview — endpoints and parameters may change before general availability.
           </p>
         </div>
-        <div className="border-sidebar-border bg-navy-900 overflow-hidden rounded-xl border shadow-2xl">
-          <div className="border-sidebar-border flex items-center gap-2 border-b px-4 py-3">
+        <div className="border-ondark-border bg-navy-900 overflow-hidden rounded-xl border shadow-2xl">
+          <div className="border-ondark-border flex items-center gap-2 border-b px-4 py-3">
             <span className="size-2.5 rounded-full bg-white/20" />
             <span className="size-2.5 rounded-full bg-white/20" />
             <span className="size-2.5 rounded-full bg-white/20" />
-            <span className="text-sidebar-muted ml-2 font-mono text-xs">
-              POST /v1/verifications
-            </span>
+            <span className="text-ondark-muted ml-2 font-mono text-xs">POST /v1/verifications</span>
           </div>
-          <pre className="text-sidebar-foreground overflow-x-auto p-5 font-mono text-[13px] leading-relaxed">
+          <pre className="text-ondark overflow-x-auto p-5 font-mono text-[13px] leading-relaxed">
             <code>{sample}</code>
           </pre>
         </div>

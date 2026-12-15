@@ -6,3 +6,4 @@ dist
 .storage
 .storage-test
 .storage-e2e
+demo/

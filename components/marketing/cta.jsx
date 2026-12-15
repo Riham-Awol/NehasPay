@@ -11,7 +11,7 @@ export function CallToAction() {
           <h2 className="relative text-3xl font-semibold tracking-tight text-white sm:text-4xl">
             Stop guessing. Start verifying.
           </h2>
-          <p className="text-sidebar-foreground relative mx-auto mt-4 max-w-xl">
+          <p className="text-ondark relative mx-auto mt-4 max-w-xl">
             Set up your PaySure workspace in minutes and give your team confidence in every payment.
           </p>
           <div className="relative mt-8 flex flex-col justify-center gap-3 sm:flex-row">

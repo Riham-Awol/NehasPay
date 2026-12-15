@@ -15,22 +15,25 @@
 @custom-variant dark (&:is(.dark *));
 
 :root {
-  --radius: 0.625rem;
+  --radius: 0.875rem;
 
-  /* Brand scale */
-  --navy-950: oklch(0.18 0.05 265);
-  --navy-900: oklch(0.22 0.06 265);
-  --navy-800: oklch(0.28 0.07 265);
-  --navy-700: oklch(0.35 0.08 265);
-  --blue-600: oklch(0.55 0.2 262);
-  --blue-500: oklch(0.62 0.19 260);
-  --blue-100: oklch(0.94 0.03 255);
-  --blue-50: oklch(0.97 0.015 255);
+  /* Brand scale (green). Token names kept from the original navy palette so
+     component classes such as text-navy-950 keep working. */
+  --navy-950: oklch(0.24 0.03 160); /* ink */
+  --navy-900: oklch(0.36 0.06 165); /* deep green */
+  --navy-800: oklch(0.31 0.055 165);
+  --navy-700: oklch(0.45 0.07 165);
+  --blue-600: oklch(0.36 0.06 165);
+  --blue-500: oklch(0.45 0.07 165);
+  --blue-100: oklch(0.96 0.045 130); /* soft lime */
+  --blue-50: oklch(0.975 0.025 130);
+  --lime: oklch(0.88 0.13 130);
+  --lime-soft: oklch(0.96 0.045 130);
 
   /* Semantic tokens */
   --background: oklch(1 0 0);
   --foreground: var(--navy-950);
-  --surface: oklch(0.975 0.004 255);
+  --surface: oklch(0.966 0.006 130);
   --card: oklch(1 0 0);
   --card-foreground: var(--navy-950);
   --popover: oklch(1 0 0);
@@ -38,47 +41,52 @@
 
   --primary: var(--navy-900);
   --primary-foreground: oklch(0.99 0 0);
-  --accent-brand: var(--blue-600);
+  --accent-brand: var(--navy-900);
   --accent-brand-foreground: oklch(0.99 0 0);
 
-  --secondary: oklch(0.96 0.006 255);
-  --secondary-foreground: var(--navy-900);
-  --muted: oklch(0.965 0.005 255);
-  --muted-foreground: oklch(0.5 0.025 260);
-  --accent: var(--blue-50);
-  --accent-foreground: var(--navy-900);
+  --secondary: oklch(0.96 0.008 130);
+  --secondary-foreground: var(--navy-950);
+  --muted: oklch(0.965 0.007 130);
+  --muted-foreground: oklch(0.53 0.02 160);
+  --accent: var(--lime-soft);
+  --accent-foreground: var(--navy-950);
 
-  --destructive: oklch(0.58 0.22 27);
+  --destructive: oklch(0.58 0.2 27);
   --destructive-foreground: oklch(0.99 0 0);
-  --success: oklch(0.6 0.15 155);
+  --success: oklch(0.52 0.12 155);
   --success-foreground: oklch(0.99 0 0);
-  --warning: oklch(0.75 0.15 75);
-  --warning-foreground: oklch(0.25 0.05 70);
-  --info: var(--blue-600);
+  --warning: oklch(0.72 0.15 65);
+  --warning-foreground: oklch(0.45 0.11 55);
+  --info: var(--navy-700);
 
-  --border: oklch(0.92 0.008 255);
-  --input: oklch(0.9 0.01 255);
-  --ring: var(--blue-500);
+  --border: oklch(0.925 0.008 130);
+  --input: oklch(0.91 0.01 130);
+  --ring: var(--navy-700);
 
   /* Charts */
-  --chart-1: var(--blue-600);
-  --chart-2: var(--navy-700);
-  --chart-3: oklch(0.7 0.12 200);
-  --chart-4: oklch(0.6 0.15 155);
-  --chart-5: oklch(0.75 0.15 75);
+  --chart-1: var(--navy-900);
+  --chart-2: var(--lime);
+  --chart-3: oklch(0.85 0.01 130);
+  --chart-4: oklch(0.7 0.02 160);
+  --chart-5: oklch(0.72 0.15 65);
 
-  /* Sidebar (deep navy) */
-  --sidebar: var(--navy-950);
-  --sidebar-foreground: oklch(0.86 0.02 260);
-  --sidebar-muted: oklch(0.65 0.03 260);
-  --sidebar-accent: var(--navy-800);
-  --sidebar-accent-foreground: oklch(0.99 0 0);
-  --sidebar-primary: var(--blue-500);
-  --sidebar-border: oklch(0.3 0.05 265);
+  /* Sidebar (light, lime active pill) */
+  --sidebar: oklch(1 0 0);
+  --sidebar-foreground: oklch(0.5 0.02 160);
+  --sidebar-muted: oklch(0.62 0.02 160);
+  --sidebar-accent: var(--lime);
+  --sidebar-accent-foreground: var(--navy-950);
+  --sidebar-primary: var(--navy-900);
+  --sidebar-border: var(--border);
+
+  /* Text and borders on dark-green panels (auth side panel, marketing bands) */
+  --ondark: oklch(0.9 0.02 140);
+  --ondark-muted: oklch(0.72 0.03 150);
+  --ondark-border: oklch(0.36 0.04 160);
 }
 
 @theme inline {
-  --font-sans: var(--font-geist-sans), ui-sans-serif, system-ui, sans-serif;
+  --font-sans: "Outfit Variable", var(--font-geist-sans), ui-sans-serif, system-ui, sans-serif;
   --font-mono: var(--font-geist-mono), ui-monospace, monospace;
 
   --radius-sm: calc(var(--radius) - 4px);
@@ -98,6 +106,8 @@
   --color-brand: var(--accent-brand);
   --color-brand-foreground: var(--accent-brand-foreground);
   --color-brand-soft: var(--blue-100);
+  --color-lime: var(--lime);
+  --color-lime-soft: var(--lime-soft);
   --color-secondary: var(--secondary);
   --color-secondary-foreground: var(--secondary-foreground);
   --color-muted: var(--muted);
@@ -126,6 +136,9 @@
   --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
   --color-sidebar-primary: var(--sidebar-primary);
   --color-sidebar-border: var(--sidebar-border);
+  --color-ondark: var(--ondark);
+  --color-ondark-muted: var(--ondark-muted);
+  --color-ondark-border: var(--ondark-border);
   --color-navy-950: var(--navy-950);
   --color-navy-900: var(--navy-900);
   --color-navy-800: var(--navy-800);

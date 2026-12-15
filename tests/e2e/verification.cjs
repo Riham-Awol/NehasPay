@@ -324,7 +324,11 @@ async function main() {
       const metrics = p.getByRole("region", { name: "Verification metrics" });
       const value = async (label) =>
         (
-          await metrics.locator("div", { hasText: label }).locator("p.text-3xl").first().innerText()
+          await metrics
+            .locator("div", { hasText: label })
+            .locator('[data-slot="stat-value"]')
+            .first()
+            .innerText()
         ).trim();
       const counts = await prisma.verificationAttempt.groupBy({
         by: ["outcome"],

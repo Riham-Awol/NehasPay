@@ -19,16 +19,18 @@ export function WorkspaceSwitcher({ business, businesses = [], roleName, collaps
     <DropdownMenu>
       <DropdownMenuTrigger
         className={cn(
-          "border-sidebar-border focus-visible:outline-sidebar-primary flex w-full items-center gap-3 rounded-lg border bg-white/[0.03] p-2 text-left transition-colors hover:bg-white/[0.06] focus-visible:outline-2",
+          "border-sidebar-border focus-visible:outline-sidebar-primary bg-surface hover:bg-muted flex w-full items-center gap-3 rounded-xl border p-2 text-left transition-colors focus-visible:outline-2",
           collapsed && "justify-center",
         )}
         aria-label={`Current business: ${business?.name}. Switch business`}
       >
-        <span className="bg-sidebar-accent text-sidebar-primary flex size-8 shrink-0 items-center justify-center rounded-md">
+        <span className="bg-primary text-lime flex size-8 shrink-0 items-center justify-center rounded-md">
           <Building2 className="size-4" aria-hidden="true" />
         </span>
         <span className={cn("min-w-0 flex-1", collapsed && "sr-only")}>
-          <span className="block truncate text-sm font-medium text-white">{business?.name}</span>
+          <span className="text-foreground block truncate text-sm font-medium">
+            {business?.name}
+          </span>
           <span className="text-sidebar-muted block truncate text-xs">{roleName}</span>
         </span>
         {!collapsed && (
