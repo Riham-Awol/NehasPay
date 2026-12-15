@@ -1,0 +1,478 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PaySure demo</title>
+<meta name="claude:search" content="An interactive demo of PaySure, a payment verification dashboard. Verify a transaction ID against a sandbox provider, upload a receipt to see extracted fields with confidence meters, browse the transactions log and copy API examples. Looks like a SaaS admin console with a deep navy sidebar and blue accents.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&family=Geist+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;
+--bg:light-dark(#f6f7fb,#0b1020);--card:light-dark(#fff,#121a30);--ink:light-dark(#0e1430,#e8ecf8);--mut:light-dark(#5d6585,#9aa3c2);
+--line:light-dark(#e4e7f0,#232d4a);--soft:light-dark(#eef3ff,#16224a);--brand:light-dark(#2f5be0,#6d8fff);--navy:#0e1430;--navy2:#1b2450;
+--ok:light-dark(#0f8a55,#3fcf8e);--okb:light-dark(#e3f6ec,#0f2c20);--bad:light-dark(#c8322b,#ff7b72);--badb:light-dark(#fdeceb,#331615);
+--warn:light-dark(#9a6400,#f2b84b);--warnb:light-dark(#fff4dc,#2f2410);--gray:light-dark(#596079,#a7aec8);--grayb:light-dark(#eef0f5,#1c2440)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Geist,system-ui,-apple-system,"Segoe UI",sans-serif;overflow-x:clip}
+code,.mono{font-family:"Geist Mono",ui-monospace,Menlo,monospace}
+pre,.scroll{overflow-x:auto}code{overflow-wrap:anywhere}
+button,input,select{font:inherit;color:inherit}
+:focus-visible{outline:2px solid var(--brand);outline-offset:2px}
+.app{display:grid;grid-template-columns:240px minmax(0,1fr);min-height:100%}
+aside{background:var(--navy);color:#c9d0ec;padding:20px 14px;display:flex;flex-direction:column;gap:4px;position:sticky;top:0;height:100vh}
+.logo{display:flex;align-items:center;gap:10px;color:#fff;font-weight:700;font-size:19px;padding:4px 10px 18px}
+.logo svg{flex:none}
+.ws{background:var(--navy2);border-radius:10px;padding:10px 12px;margin-bottom:12px;font-size:14px}
+.ws b{display:block;color:#fff;font-weight:600}
+nav{display:flex;flex-direction:column;gap:2px}
+nav a{display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:8px;color:inherit;text-decoration:none;font-size:15px;min-height:44px}
+nav a:hover{background:var(--navy2);color:#fff}
+nav a.on{background:#2f5be0;color:#fff}
+nav svg{width:18px;height:18px;flex:none}
+.side-foot{margin-top:auto;font-size:13px;color:#8b94b8;padding:10px}
+main{padding:0 0 48px}
+.top{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:16px clamp(16px,3vw,36px);border-bottom:1px solid var(--line);background:var(--card);flex-wrap:wrap}
+.top h1{font-size:clamp(24px,3vw,32px);line-height:1.05;margin:0;font-weight:650;letter-spacing:-.01em}
+.top p{margin:4px 0 0;color:var(--mut);font-size:15px}
+.sbx{display:inline-flex;align-items:center;gap:6px;background:var(--warnb);color:var(--warn);border-radius:99px;padding:5px 12px;font-size:13px;font-weight:600}
+.wrap{padding:24px clamp(16px,3vw,36px);display:grid;gap:20px;max-width:1240px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:20px}
+.card h2{font-size:17px;margin:0 0 4px;font-weight:600}
+.card .sub{color:var(--mut);font-size:14px;margin:0 0 16px}
+.grid4{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:16px}
+.stat .k{color:var(--mut);font-size:14px}
+.stat .v{font-size:34px;font-weight:650;line-height:1.1;margin-top:6px;letter-spacing:-.02em}
+.stat .d{font-size:13px;color:var(--mut);margin-top:4px}
+.stat.hero{background:var(--brand);color:#fff;border-color:transparent}
+.stat.hero .k,.stat.hero .d{color:#dbe4ff}
+.two{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);gap:20px}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;padding:0 18px;border-radius:10px;border:1px solid var(--line);background:var(--card);cursor:pointer;font-weight:550;font-size:15px}
+.btn.pri{background:var(--brand);color:#fff;border-color:transparent}
+.btn.pri:hover{filter:brightness(1.08)}
+.btn:disabled{opacity:.55;cursor:wait}
+label{display:block;font-size:14px;font-weight:550;margin-bottom:6px}
+input,select{width:100%;min-height:44px;border:1px solid var(--line);border-radius:10px;padding:8px 12px;background:var(--bg);font-size:16px}
+input.err{border-color:var(--bad)}
+.hint{font-size:13px;color:var(--mut);margin-top:5px}
+.hint.err{color:var(--bad)}
+.f2{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:14px}
+.fields{display:grid;gap:14px}
+.badge{display:inline-flex;align-items:center;gap:6px;border-radius:99px;padding:3px 10px;font-size:13px;font-weight:600;white-space:nowrap}
+.badge::before{content:"";width:7px;height:7px;border-radius:50%;background:currentColor}
+.VERIFIED{background:var(--okb);color:var(--ok)}
+.MISMATCH,.FAILED{background:var(--badb);color:var(--bad)}
+.PENDING,.NEEDS_REVIEW{background:var(--warnb);color:var(--warn)}
+.NOT_FOUND,.PROVIDER_ERROR,.DISMISSED{background:var(--grayb);color:var(--gray)}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{border:1px solid var(--line);background:var(--bg);border-radius:99px;padding:6px 12px;font-size:13px;cursor:pointer;min-height:36px;display:inline-flex;align-items:center;gap:6px}
+.chip:hover{border-color:var(--brand)}
+.steps{list-style:none;margin:0;padding:0;display:grid;gap:12px}
+.steps li{display:flex;gap:12px;align-items:center;color:var(--mut);font-size:15px}
+.steps i{width:26px;height:26px;border-radius:50%;border:2px solid var(--line);flex:none;display:grid;place-items:center;font-style:normal;font-size:13px}
+.steps li.done{color:var(--ink)}.steps li.done i{background:var(--brand);border-color:var(--brand);color:#fff}
+.steps li.run i{border-color:var(--brand);border-top-color:transparent;animation:spin .8s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+@media(prefers-reduced-motion:reduce){.steps li.run i{animation:none}}
+.result{border-radius:12px;padding:16px;margin-top:16px;border:1px solid var(--line)}
+.result h3{margin:8px 0 6px;font-size:20px}
+.facts{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px;margin-top:12px}
+.facts div{background:var(--bg);border-radius:8px;padding:8px 10px;font-size:14px}
+.facts span{display:block;color:var(--mut);font-size:13px}
+.facts .x{color:var(--bad);font-weight:600}
+table{width:100%;border-collapse:collapse;font-size:15px}
+th{text-align:left;font-size:13px;color:var(--mut);font-weight:550;padding:10px 12px;border-bottom:1px solid var(--line)}
+td{padding:12px;border-bottom:1px solid var(--line);vertical-align:middle}td:nth-child(2){white-space:nowrap}
+tbody tr{cursor:pointer}tbody tr:hover{background:var(--soft)}
+.toolbar{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:14px}
+.toolbar input{flex:1 1 220px;width:auto}.toolbar select{width:auto;flex:0 1 200px}
+.bars{display:flex;align-items:flex-end;gap:6px;height:180px;padding-top:8px}
+.bars .col{flex:1;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;gap:6px;height:100%}
+.bars .stk{width:100%;max-width:34px;display:flex;flex-direction:column-reverse;border-radius:6px 6px 0 0;overflow:hidden}
+.bars .stk span{display:block}
+.bars small{font-size:13px;color:var(--mut)}
+.legend{display:flex;gap:16px;font-size:13px;color:var(--mut);margin-top:10px;flex-wrap:wrap}
+.legend span::before{content:"";display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:6px;background:var(--c)}
+.drop{border:2px dashed var(--line);border-radius:14px;padding:28px;text-align:center;cursor:pointer;background:var(--bg)}
+.drop.over{border-color:var(--brand);background:var(--soft)}
+.drop svg{width:40px;height:40px;color:var(--brand)}
+.rc{display:grid;grid-template-columns:minmax(0,220px) minmax(0,1fr);gap:20px;margin-top:18px}
+.prev{background:var(--bg);border:1px solid var(--line);border-radius:12px;min-height:260px;display:grid;place-items:center;overflow:hidden}
+.prev img{max-width:100%;display:block}
+.meter{height:6px;background:var(--grayb);border-radius:99px;overflow:hidden;margin-top:6px}
+.meter b{display:block;height:100%;background:var(--gray)}
+.conf{display:flex;justify-content:space-between;font-size:13px;color:var(--mut);margin-top:4px}
+.prov{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:16px}
+.prov .card{display:flex;flex-direction:column;gap:6px}
+.prov .tag{align-self:flex-start}
+pre{background:var(--navy);color:#dfe5ff;border-radius:12px;padding:16px;font-size:14px;line-height:1.6;margin:0}
+.codehead{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;gap:10px}
+.empty{text-align:center;color:var(--mut);padding:30px}
+.dlg{position:fixed;inset:0;background:rgba(5,10,30,.5);display:none;align-items:center;justify-content:center;padding:16px;z-index:9}
+.dlg.open{display:flex}
+.dlg .card{width:min(560px,100%);max-height:90vh;overflow:auto}
+.note{font-size:13px;color:var(--mut)}
+.mtabs{display:none}
+@media(max-width:860px){
+ .app{grid-template-columns:minmax(0,1fr)}
+ aside{position:static;height:auto;flex-direction:row;align-items:center;padding:10px 16px;gap:10px}
+ aside .ws,aside nav,.side-foot{display:none}
+ .logo{padding:0}
+ .mtabs{display:flex;gap:6px;overflow-x:auto;padding:8px 16px;background:var(--navy);position:sticky;top:0;z-index:5}
+ .mtabs a{flex:none;color:#c9d0ec;text-decoration:none;padding:8px 14px;border-radius:99px;font-size:14px;min-height:40px;display:flex;align-items:center}
+ .mtabs a.on{background:#2f5be0;color:#fff}
+ .two,.rc{grid-template-columns:minmax(0,1fr)}
+}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--mut)}.stack td:empty{display:none}}
+[hidden]{display:none!important}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+<div class="app">
+<aside>
+  <div class="logo"><svg width="30" height="30" viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="8" fill="#2f5be0"/><path d="M16 6l8 3v6c0 5-3.4 9.3-8 11-4.6-1.7-8-6-8-11V9z" fill="#fff"/><path d="M12.5 16l2.5 2.5 5-5" stroke="#2f5be0" stroke-width="2.4" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>PaySure</div>
+  <div class="ws"><span>Workspace</span><b>Abebe Coffee Roasters</b></div>
+  <nav id="nav"></nav>
+  <div class="side-foot">Demo build · all data simulated by the PaySure Sandbox provider</div>
+</aside>
+<main>
+  <div class="mtabs" id="mtabs"></div>
+  <div class="top">
+    <div><h1 id="title">Overview</h1><p id="desc"></p></div>
+    <span class="sbx">Sandbox · test data</span>
+  </div>
+
+  <!-- OVERVIEW -->
+  <section class="wrap" data-v="overview">
+    <div class="grid4" id="stats"></div>
+    <div class="two">
+      <div class="card"><h2>Verifications, last 14 days</h2><p class="sub">Outcome of every check run in this workspace</p>
+        <div class="bars" id="chart"></div>
+        <div class="legend"><span style="--c:var(--ok)">Verified</span><span style="--c:var(--bad)">Mismatch or failed</span><span style="--c:var(--warn)">Pending</span><span style="--c:var(--gray)">Not found or error</span></div>
+      </div>
+      <div class="card"><h2>Recent activity</h2><p class="sub">Click a row for details</p><div id="recent"></div>
+        <p style="margin:14px 0 0"><a href="#transactions" style="color:var(--brand);font-weight:550">View all transactions →</a></p></div>
+    </div>
+  </section>
+
+  <!-- VERIFY -->
+  <section class="wrap" data-v="verify" hidden>
+    <div class="two">
+      <form class="card" id="vform" novalidate>
+        <h2>Verify by transaction ID</h2><p class="sub">PaySure asks the provider directly and compares its answer with what you expect.</p>
+        <div class="fields">
+          <div><label for="v-prov">Provider</label>
+            <select id="v-prov"><option value="sandbox">PaySure Sandbox (test)</option><option disabled>telebirr — awaiting authorisation</option><option disabled>CBE Birr — awaiting authorisation</option><option disabled>Commercial Bank of Ethiopia — awaiting authorisation</option></select></div>
+          <div><label for="v-id">Transaction ID</label><input id="v-id" class="mono" autocomplete="off" placeholder="SBX1A2B3C4D5" value="SBX1K7Q2M9P4">
+            <div class="hint" id="v-idh">12 characters: SBX, a scenario digit 1–7, then 8 letters or digits.</div></div>
+          <div class="f2">
+            <div><label for="v-amt">Expected amount</label><input id="v-amt" inputmode="decimal" value="1250.00"></div>
+            <div><label for="v-cur">Currency</label><select id="v-cur"><option>ETB</option><option>USD</option><option>EUR</option><option>KES</option></select></div>
+          </div>
+          <div><label for="v-rcv">Receiving account</label><select id="v-rcv"><option value="1000123456789">CBE · 1000 1234 5678 9 (main)</option><option value="0911223344">telebirr · 0911 22 33 44</option></select></div>
+          <div><label for="v-ref">Order reference (optional)</label><input id="v-ref" placeholder="e.g. ORD-2041" value="ORD-2041"></div>
+        </div>
+        <div style="margin-top:18px"><p class="note" style="margin:0 0 8px">Try a sandbox scenario:</p><div class="chips" id="scen"></div></div>
+        <div style="margin-top:20px;display:flex;gap:10px;flex-wrap:wrap"><button class="btn pri" id="v-go" type="submit">Verify payment</button><button class="btn" type="button" id="v-rand">Random ID</button></div>
+      </form>
+      <div class="card"><h2>Verification progress</h2><p class="sub">Each step is written to the audit log.</p>
+        <ol class="steps" id="vsteps"></ol>
+        <div id="vres"><p class="empty">Submit a transaction ID to see the provider's answer here.</p></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- TRANSACTIONS -->
+  <section class="wrap" data-v="transactions" hidden>
+    <div class="card">
+      <div class="toolbar"><input id="t-q" type="search" placeholder="Search ID, reference or amount" aria-label="Search transactions"><select id="t-s" aria-label="Filter by status"><option value="">All statuses</option></select><button class="btn" id="t-reset" type="button">Reset demo data</button></div>
+      <div class="scroll"><table class="stack"><thead><tr><th>Transaction ID</th><th>Amount</th><th>Source</th><th>Status</th><th>Checked</th></tr></thead><tbody id="t-body"></tbody></table></div>
+      <p class="empty" id="t-empty" hidden>No transactions match.</p>
+    </div>
+  </section>
+
+  <!-- RECEIPTS -->
+  <section class="wrap" data-v="receipts" hidden>
+    <div class="card">
+      <h2>Upload a receipt</h2><p class="sub">JPEG, PNG or PDF. The file stays in your browser in this demo; extraction below is simulated.</p>
+      <label class="drop" id="drop" for="r-file">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 16V4M7 9l5-5 5 5"/><path d="M4 16v3a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-3"/></svg>
+        <p style="margin:8px 0 2px;font-weight:600">Drop a receipt here, or choose a file</p><p class="note" style="margin:0">Or <button type="button" class="chip" id="r-sample" style="display:inline-flex">use a sample receipt</button></p>
+      </label>
+      <input type="file" id="r-file" accept="image/jpeg,image/png,application/pdf" hidden>
+      <div class="rc" id="rbox" hidden>
+        <div class="prev" id="rprev"></div>
+        <div>
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap"><h2 style="margin:0">Extracted fields</h2><span class="badge" id="rstat"></span></div>
+          <p class="note">OCR confidence is shown separately from verification. Correct anything uncertain before submitting.</p>
+          <div class="f2" id="rfields"></div>
+          <div style="margin-top:16px;display:flex;gap:10px;flex-wrap:wrap"><button class="btn pri" id="r-submit" type="button">Submit for verification</button><button class="btn" id="r-dismiss" type="button">Dismiss</button></div>
+          <div id="rres"></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- PROVIDERS -->
+  <section class="wrap" data-v="providers" hidden>
+    <div class="prov" id="provs"></div>
+    <p class="note">Live integrations launch only once each provider authorises PaySure. Until then they cannot be selected.</p>
+  </section>
+
+  <!-- API -->
+  <section class="wrap" data-v="api" hidden>
+    <div class="card"><h2>API keys</h2><p class="sub">Scoped keys for server-to-server verification. Shown once at creation.</p>
+      <div class="scroll"><table class="stack"><thead><tr><th>Name</th><th>Key</th><th>Scopes</th><th>Last used</th></tr></thead><tbody>
+        <tr style="cursor:default"><td>POS checkout</td><td class="mono">ps_test_4f9a…c21e</td><td>verifications:create</td><td>2 hours ago</td></tr>
+        <tr style="cursor:default"><td>ERP reconciliation</td><td class="mono">ps_test_8b02…7d1a</td><td>verifications:read</td><td>Yesterday</td></tr>
+      </tbody></table></div></div>
+    <div class="card">
+      <div class="codehead"><h2 style="margin:0">Verify a payment</h2><button class="btn" id="copy" type="button">Copy</button></div>
+<pre id="code"><code>curl https://api.paysure.example/v1/verifications \
+  -H "Authorization: Bearer ps_test_…" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "provider": "sandbox",
+    "transactionId": "SBX1K7Q2M9P4",
+    "expectedAmount": "1250.00",
+    "currency": "ETB",
+    "receivingAccountId": "acc_main"
+  }'</code></pre>
+      <p class="note" style="margin:12px 0 0">Response <code>201</code></p>
+<pre><code>{
+  "id": "ver_01JF8…",
+  "status": "VERIFIED",
+  "environment": "SANDBOX",
+  "provider": { "amount": "1250.00", "currency": "ETB", "receiver": "1000123456789" },
+  "checkedAt": "2026-12-15T09:41:07Z"
+}</code></pre>
+      <p class="note">Example endpoint and keys for illustration; signed webhooks deliver status changes for pending payments.</p>
+    </div>
+  </section>
+</main>
+</div>
+
+<div class="dlg" id="dlg" role="dialog" aria-modal="true" aria-labelledby="dlg-t"><div class="card"><div style="display:flex;justify-content:space-between;gap:10px;align-items:start"><h2 id="dlg-t">Transaction</h2><button class="btn" id="dlg-x" type="button" aria-label="Close">Close</button></div><div id="dlg-b"></div></div></div>
+
+<script>
+{
+const ic={
+overview:'<path d="M3 13h8V3H3zM13 21h8V11h-8zM3 21h8v-6H3zM13 3v6h8V3z"/>',
+verify:'<path d="M12 3l8 3v6c0 5-3.4 8.6-8 10-4.6-1.4-8-5-8-10V6z"/><path d="M9 12l2 2 4-4"/>',
+transactions:'<path d="M4 6h16M4 12h16M4 18h10"/>',
+receipts:'<path d="M6 3h12v18l-3-2-3 2-3-2-3 2z"/><path d="M9 8h6M9 12h6"/>',
+providers:'<path d="M3 10l9-6 9 6M5 10v9h14v-9M9 19v-5h6v5"/>',
+api:'<path d="M8 8l-4 4 4 4M16 8l4 4-4 4M13 6l-2 12"/>'};
+const views=[["overview","Overview","How payments to your workspace checked out"],["verify","Verify payment","Confirm a payment with the provider before you deliver"],["transactions","Transactions","Every verification attempt, newest first"],["receipts","Receipts","Read a receipt, correct it, then verify it at the source"],["providers","Providers","Payment providers PaySure can check against"],["api","Developers","Verify payments from checkout, POS or ERP"]];
+const svg=k=>`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ic[k]}</svg>`;
+document.getElementById('nav').innerHTML=views.map(([k,n])=>`<a href="#${k}" data-k="${k}">${svg(k)}${n}</a>`).join('');
+document.getElementById('mtabs').innerHTML=views.map(([k,n])=>`<a href="#${k}" data-k="${k}">${n}</a>`).join('');
+
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const LABEL={VERIFIED:"Verified",MISMATCH:"Mismatch",PENDING:"Pending",FAILED:"Failed",NOT_FOUND:"Not found",PROVIDER_ERROR:"Provider error",NEEDS_REVIEW:"Needs review",DISMISSED:"Dismissed"};
+const badge=s=>`<span class="badge ${s}">${LABEL[s]||s}</span>`;
+const SCEN=[["1","VERIFIED","Matches amount, currency and receiver"],["2","MISMATCH","Different amount"],["3","MISMATCH","Different receiving account"],["4","PENDING","Not yet settled"],["5","FAILED","Reversed by provider"],["6","NOT_FOUND","No such transaction"],["7","PROVIDER_ERROR","Provider timeout"]];
+const CH="ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+const rid=d=>"SBX"+(d||String(1+Math.floor(Math.random()*7)))+Array.from({length:8},()=>CH[Math.floor(Math.random()*CH.length)]).join('');
+const money=(a,c)=>`${c} ${Number(a).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2})}`;
+
+/* sandbox adapter, mirroring services/providers/sandbox.adapter.js */
+function sandbox(q){
+  const d=q.id[3],base={amount:q.amount,currency:q.currency,receiver:q.receiver,completedAt:new Date().toISOString()};
+  switch(d){
+    case"1":return{status:"VERIFIED",facts:base};
+    case"2":return{status:"MISMATCH",facts:{...base,amount:(Number(q.amount)*0.8).toFixed(2)},why:"amount"};
+    case"3":return{status:"MISMATCH",facts:{...base,receiver:"SANDBOX0000000000"},why:"receiver"};
+    case"4":return{status:"PENDING",facts:{...base,completedAt:null}};
+    case"5":return{status:"FAILED",facts:{...base,completedAt:null}};
+    case"6":return{status:"NOT_FOUND",facts:null};
+    default:return{status:"PROVIDER_ERROR",facts:null};
+  }
+}
+const MSG={VERIFIED:"Payment confirmed by the provider. Safe to deliver.",MISMATCH:"The provider's record differs from what you expected. Do not deliver yet.",PENDING:"The provider hasn't settled this payment. PaySure will re-check and notify you.",FAILED:"The provider reversed this payment.",NOT_FOUND:"The provider has no transaction with this ID.",PROVIDER_ERROR:"The provider didn't answer in time. Nothing was recorded as verified; try again shortly."};
+
+/* data */
+const KEY="paysure-demo-tx-v1";
+function seed(){
+  const out=[],now=Date.now(),w=[1,1,1,1,1,1,2,3,4,4,5,6,7,1,1,1];
+  const refs=["ORD-1987","ORD-1990","Table 4","ORD-1995","Wholesale #88","ORD-2003","ORD-2010","Café walk-in","ORD-2022","ORD-2031"];
+  let s=7;const r=()=>(s=(s*9301+49297)%233280)/233280;
+  for(let day=13;day>=0;day--){
+    const n=3+Math.floor(r()*6);
+    for(let j=0;j<n;j++){
+      const d=String(w[Math.floor(r()*w.length)]),amt=(150+Math.floor(r()*40)*50).toFixed(2);
+      const id="SBX"+d+Array.from({length:8},()=>CH[Math.floor(r()*CH.length)]).join('');
+      const q={id,amount:amt,currency:"ETB",receiver:"1000123456789"};
+      const res=sandbox(q);
+      out.push({...q,ref:refs[Math.floor(r()*refs.length)],source:r()<.3?"Receipt":r()<.6?"API":"Dashboard",status:res.status,facts:res.facts,why:res.why,at:now-day*864e5-Math.floor(r()*8)*36e5});
+    }
+  }
+  return out.sort((a,b)=>b.at-a.at);
+}
+let tx;
+try{tx=JSON.parse(localStorage.getItem(KEY))}catch(e){}
+if(!Array.isArray(tx))tx=seed();
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(tx))}catch(e){}};
+const ago=t=>{const m=Math.round((Date.now()-t)/6e4);if(m<1)return"Just now";if(m<60)return m+" min ago";const h=Math.round(m/60);if(h<24)return h+" h ago";const d=Math.round(h/24);return d===1?"Yesterday":d+" days ago"};
+
+/* overview */
+function renderOverview(){
+  const c=k=>tx.filter(t=>t.status===k).length,n=tx.length,v=c("VERIFIED");
+  const blocked=tx.filter(t=>["MISMATCH","FAILED","NOT_FOUND"].includes(t.status));
+  const saved=blocked.reduce((a,t)=>a+Number(t.amount),0);
+  document.getElementById('stats').innerHTML=[
+    ["hero","Payments verified",v,`${n?Math.round(v/n*100):0}% of ${n} checks`],
+    ["","Bad claims caught",blocked.length,`${money(saved,"ETB")} not handed over`],
+    ["","Waiting on provider",c("PENDING"),"Re-checked automatically"],
+    ["","Receipts to review",2,"OCR fields need a second look"]
+  ].map(([cl,k,v,d])=>`<div class="card stat ${cl}"><div class="k">${k}</div><div class="v">${v}</div><div class="d">${d}</div></div>`).join('');
+  const days=[];
+  for(let i=13;i>=0;i--){const d=new Date();d.setHours(0,0,0,0);d.setDate(d.getDate()-i);days.push(d)}
+  const grp=t=>t==="VERIFIED"?0:["MISMATCH","FAILED"].includes(t)?1:t==="PENDING"?2:3;
+  const cols=days.map(d=>{const e=+d+864e5,g=[0,0,0,0];tx.forEach(t=>{if(t.at>=+d&&t.at<e)g[grp(t.status)]++});return{d,g}});
+  const max=Math.max(1,...cols.map(c=>c.g.reduce((a,b)=>a+b,0)));
+  const cc=["var(--ok)","var(--bad)","var(--warn)","var(--gray)"];
+  document.getElementById('chart').innerHTML=cols.map(({d,g},i)=>{const tot=g.reduce((a,b)=>a+b,0);return`<div class="col" title="${tot} checks"><div class="stk" style="height:${tot/max*100}%">${g.map((x,j)=>x?`<span style="height:${x/tot*100}%;background:${cc[j]}"></span>`:'').join('')}</div><small>${i%2?'':d.getDate()}</small></div>`}).join('');
+  document.getElementById('recent').innerHTML=`<table class="stack"><thead><tr><th>ID</th><th>Amount</th><th>Status</th></tr></thead><tbody>${tx.slice(0,6).map(row3).join('')}</tbody></table>`;
+}
+const row3=t=>`<tr data-id="${esc(t.id)}" tabindex="0"><td class="mono">${esc(t.id)}</td><td>${money(t.amount,esc(t.currency))}</td><td>${badge(t.status)}</td></tr>`;
+
+/* transactions */
+const tq=document.getElementById('t-q'),ts=document.getElementById('t-s');
+ts.innerHTML+=Object.keys(MSG).map(k=>`<option value="${k}">${LABEL[k]}</option>`).join('');
+function renderTx(){
+  const q=tq.value.trim().toLowerCase(),s=ts.value;
+  const rows=tx.filter(t=>(!s||t.status===s)&&(!q||[t.id,t.ref,t.amount].join(' ').toLowerCase().includes(q)));
+  document.getElementById('t-body').innerHTML=rows.map(t=>`<tr data-id="${esc(t.id)}" tabindex="0"><td><span class="mono">${esc(t.id)}</span><br><span class="note">${esc(t.ref||'')}</span></td><td>${money(t.amount,esc(t.currency))}</td><td>${esc(t.source)}</td><td>${badge(t.status)}</td><td>${ago(t.at)}</td></tr>`).join('');
+  document.getElementById('t-empty').hidden=rows.length>0;
+}
+tq.addEventListener('input',renderTx);ts.addEventListener('change',renderTx);
+document.getElementById('t-reset').addEventListener('click',()=>{tx=seed();save();renderAll()});
+
+/* detail dialog */
+const dlg=document.getElementById('dlg');
+function factsHtml(t){
+  const f=t.facts;
+  if(!f)return`<p class="note">The provider returned no payment facts.</p>`;
+  return`<div class="facts">
+    <div><span>Provider amount</span><b class="${t.why==='amount'?'x':''}">${money(f.amount,esc(f.currency))}</b></div>
+    <div><span>You expected</span><b>${money(t.amount,esc(t.currency))}</b></div>
+    <div><span>Receiver</span><b class="mono ${t.why==='receiver'?'x':''}">${esc(f.receiver)}</b></div>
+    <div><span>Completed</span><b>${f.completedAt?new Date(f.completedAt).toLocaleString():'—'}</b></div></div>`;
+}
+function openTx(id){
+  const t=tx.find(x=>x.id===id);if(!t)return;
+  document.getElementById('dlg-t').textContent=t.id;
+  document.getElementById('dlg-b').innerHTML=`<p>${badge(t.status)} <span class="note">via ${esc(t.source)} · ${new Date(t.at).toLocaleString()}</span></p><p>${MSG[t.status]}</p>${factsHtml(t)}<p class="note" style="margin-top:14px">Order reference: ${esc(t.ref||'—')} · Environment: SANDBOX</p>`;
+  dlg.classList.add('open');document.getElementById('dlg-x').focus();
+}
+document.addEventListener('click',e=>{const r=e.target.closest('tr[data-id]');if(r)openTx(r.dataset.id)});
+document.addEventListener('keydown',e=>{if(e.key==='Escape')dlg.classList.remove('open');if(e.key==='Enter'){const r=e.target.closest?.('tr[data-id]');if(r)openTx(r.dataset.id)}});
+document.getElementById('dlg-x').addEventListener('click',()=>dlg.classList.remove('open'));
+dlg.addEventListener('click',e=>{if(e.target===dlg)dlg.classList.remove('open')});
+
+/* verify */
+const STEPS=["Validate ID format for provider","Check for duplicate claims","Ask provider for payment record","Compare amount, currency and receiver","Record result to audit log"];
+const vs=document.getElementById('vsteps'),vres=document.getElementById('vres');
+const drawSteps=(n,run)=>vs.innerHTML=STEPS.map((s,i)=>`<li class="${i<n?'done':i===n&&run?'run':''}"><i>${i<n?'✓':''}</i>${s}</li>`).join('');
+drawSteps(0,false);
+document.getElementById('scen').innerHTML=SCEN.map(([d,o,l])=>`<button type="button" class="chip" data-d="${d}" title="${l}">${d} · ${LABEL[o]}</button>`).join('');
+const vid=document.getElementById('v-id'),vidh=document.getElementById('v-idh');
+document.getElementById('scen').addEventListener('click',e=>{const b=e.target.closest('[data-d]');if(b){vid.value=rid(b.dataset.d);vid.classList.remove('err');vidh.classList.remove('err')}});
+document.getElementById('v-rand').addEventListener('click',()=>{vid.value=rid()});
+const wait=ms=>new Promise(r=>setTimeout(r,matchMedia('(prefers-reduced-motion:reduce)').matches?60:ms));
+async function runVerify(q,source,out,stepsOn){
+  if(stepsOn)for(let i=0;i<STEPS.length;i++){drawSteps(i,true);await wait(i===2?900:380)}
+  else await wait(900);
+  if(stepsOn)drawSteps(STEPS.length,false);
+  const dup=tx.find(t=>t.id===q.id&&t.status==="VERIFIED");
+  let res=sandbox(q),note='';
+  if(dup){note=`<p class="note">This ID was already verified ${ago(dup.at)} for ${esc(dup.ref||'another order')}. A payment can only be claimed once.</p>`;res={status:"MISMATCH",facts:dup.facts,why:null}}
+  const t={...q,source,status:res.status,facts:res.facts,why:res.why,at:Date.now()};
+  if(!dup){tx.unshift(t);save();renderAll()}
+  out.innerHTML=`<div class="result">${badge(t.status)}<h3>${dup?'Duplicate claim':LABEL[t.status]}</h3><p style="margin:0">${dup?'This payment has already been used.':MSG[t.status]}</p>${note}${factsHtml(t)}</div>`;
+}
+document.getElementById('vform').addEventListener('submit',async e=>{
+  e.preventDefault();
+  const id=vid.value.trim().toUpperCase();vid.value=id;
+  const ok=/^SBX[1-7][A-Z0-9]{8}$/.test(id);
+  vid.classList.toggle('err',!ok);vidh.classList.toggle('err',!ok);
+  vidh.textContent=ok?"12 characters: SBX, a scenario digit 1–7, then 8 letters or digits.":"That isn't a valid Sandbox ID. Expected SBX, a digit 1–7, then 8 letters or digits.";
+  const amt=document.getElementById('v-amt');const a=Number(amt.value);
+  const aok=a>=0.01&&a<=1e6;amt.classList.toggle('err',!aok);
+  if(!ok||!aok)return;
+  const btn=document.getElementById('v-go');btn.disabled=true;btn.textContent="Checking with provider…";
+  vres.innerHTML='';
+  await runVerify({id,amount:a.toFixed(2),currency:document.getElementById('v-cur').value,receiver:document.getElementById('v-rcv').value,ref:document.getElementById('v-ref').value.trim()},"Dashboard",vres,true);
+  btn.disabled=false;btn.textContent="Verify payment";
+});
+
+/* receipts */
+const drop=document.getElementById('drop'),rfile=document.getElementById('r-file'),rbox=document.getElementById('rbox');
+let rec=null;
+const sampleSvg=()=>{const id=rec.fields.id.v;return`<svg viewBox="0 0 220 300" width="220" role="img" aria-label="Sample receipt"><rect width="220" height="300" fill="#fff"/><rect width="220" height="46" fill="#2f5be0"/><text x="16" y="29" fill="#fff" font-family="Geist,sans-serif" font-weight="700" font-size="15">PaySure Sandbox</text><g font-family="Geist,sans-serif" font-size="11" fill="#5d6585"><text x="16" y="74">Transfer receipt</text><text x="16" y="104">Transaction ID</text><text x="16" y="146">Amount</text><text x="16" y="188">To</text><text x="16" y="230">Date</text><text x="16" y="282" font-size="9">Simulated test receipt</text></g><g font-family="Geist Mono,monospace" font-size="13" fill="#0e1430"><text x="16" y="121">${id}</text><text x="16" y="163">ETB 2,400.00</text><text x="16" y="205">1000123456789</text><text x="16" y="247">15 Dec 2026 09:12</text></g><path d="M0 300l10-8 10 8 10-8 10 8 10-8 10 8 10-8 10 8 10-8 10 8 10-8 10 8 10-8 10 8 10-8 10 8 10-8 10 8 10-8 10 8 10-8 10 8" fill="var(--bg)"/></svg>`};
+function loadReceipt(file){
+  const sample=!file;
+  rec={sample,status:"READY",fields:{
+    id:{l:"Transaction ID",v:sample?rid("1"):"SBX4"+rid().slice(4),c:sample?94:71,mono:1},
+    amt:{l:"Amount",v:"2400.00",c:97},cur:{l:"Currency",v:"ETB",c:99},
+    rcv:{l:"Receiver",v:"1000123456789",c:sample?88:58,mono:1},
+    date:{l:"Date",v:"2026-12-15",c:91},snd:{l:"Sender",v:"Hana T.",c:sample?82:44}}};
+  if(Object.values(rec.fields).some(f=>f.c<60))rec.status="NEEDS_REVIEW";
+  const p=document.getElementById('rprev');
+  if(sample)p.innerHTML=sampleSvg();
+  else if(file.type.startsWith('image/')){const u=URL.createObjectURL(file);p.innerHTML='';const im=new Image();im.alt="Uploaded receipt";im.src=u;p.appendChild(im)}
+  else{p.innerHTML='';const d=document.createElement('p');d.className='note';d.style.padding='16px';d.textContent=`PDF: ${file.name}`;p.appendChild(d)}
+  document.getElementById('rres').innerHTML='';
+  rbox.hidden=false;renderRec();
+}
+function renderRec(){
+  const s=document.getElementById('rstat');s.className='badge '+(rec.status==="READY"?"VERIFIED":rec.status);s.textContent=rec.status==="READY"?"Ready to submit":LABEL[rec.status]||rec.status;
+  document.getElementById('rfields').innerHTML=Object.entries(rec.fields).map(([k,f])=>`<div><label for="rf-${k}">${f.l}</label><input id="rf-${k}" data-k="${k}" class="${f.mono?'mono':''}" value="${esc(f.v)}"><div class="meter"><b style="width:${f.c}%"></b></div><div class="conf"><span>OCR confidence</span><span>${f.c===100?'Corrected by you':f.c+'%'+(f.c<60?' · check this':'')}</span></div></div>`).join('');
+}
+document.getElementById('rfields').addEventListener('change',e=>{const k=e.target.dataset.k;if(!k)return;rec.fields[k].v=e.target.value.trim();rec.fields[k].c=100;if(Object.values(rec.fields).every(f=>f.c>=60))rec.status="READY";renderRec()});
+drop.addEventListener('dragover',e=>{e.preventDefault();drop.classList.add('over')});
+drop.addEventListener('dragleave',()=>drop.classList.remove('over'));
+drop.addEventListener('drop',e=>{e.preventDefault();drop.classList.remove('over');const f=e.dataTransfer.files[0];if(f)loadReceipt(f)});
+rfile.addEventListener('change',()=>{if(rfile.files[0])loadReceipt(rfile.files[0])});
+document.getElementById('r-sample').addEventListener('click',e=>{e.preventDefault();loadReceipt(null)});
+document.getElementById('r-dismiss').addEventListener('click',()=>{rbox.hidden=true;rec=null;rfile.value=''});
+document.getElementById('r-submit').addEventListener('click',async()=>{
+  const out=document.getElementById('rres'),f=rec.fields,b=document.getElementById('r-submit');
+  if(rec.status==="NEEDS_REVIEW"){out.innerHTML=`<div class="result">${badge("NEEDS_REVIEW")}<p style="margin:8px 0 0">Some fields are below 60% confidence. Check and correct them, or send the receipt to a reviewer.</p></div>`;return}
+  if(!/^SBX[1-7][A-Z0-9]{8}$/.test(f.id.v.toUpperCase())){out.innerHTML=`<div class="result">${badge("NEEDS_REVIEW")}<p style="margin:8px 0 0">The transaction ID doesn't match the Sandbox format.</p></div>`;return}
+  b.disabled=true;b.textContent="Submitting…";out.innerHTML='';
+  await runVerify({id:f.id.v.toUpperCase(),amount:Number(f.amt.v).toFixed(2),currency:f.cur.v,receiver:f.rcv.v,ref:"Receipt upload"},"Receipt",out,false);
+  b.disabled=false;b.textContent="Submit for verification";
+});
+
+/* providers */
+document.getElementById('provs').innerHTML=[
+  ["PaySure Sandbox","Test provider for integration and training. Simulated results only.","Active · test","VERIFIED","ETB · USD · EUR · KES"],
+  ["telebirr","Mobile money wallet.","Awaiting authorisation","PENDING","ETB"],
+  ["CBE Birr","Commercial Bank of Ethiopia mobile wallet.","Awaiting authorisation","PENDING","ETB"],
+  ["Commercial Bank of Ethiopia","Bank transfers between CBE accounts.","Awaiting authorisation","PENDING","ETB"]
+].map(([n,d,s,c,cur])=>`<div class="card"><span class="badge ${c} tag">${s}</span><h2 style="margin-top:8px">${n}</h2><p class="sub" style="margin:0">${d}</p><p class="note" style="margin:6px 0 0">Currencies: ${cur}</p></div>`).join('');
+
+/* api copy */
+document.getElementById('copy').addEventListener('click',async e=>{try{await navigator.clipboard.writeText(document.getElementById('code').textContent);e.target.textContent="Copied"}catch(err){e.target.textContent="Select and copy"}setTimeout(()=>e.target.textContent="Copy",1600)});
+
+/* routing */
+function route(){
+  const k=views.some(v=>v[0]===location.hash.slice(1))?location.hash.slice(1):"overview";
+  document.querySelectorAll('[data-v]').forEach(s=>s.hidden=s.dataset.v!==k);
+  document.querySelectorAll('[data-k]').forEach(a=>a.classList.toggle('on',a.dataset.k===k));
+  const v=views.find(x=>x[0]===k);
+  document.getElementById('title').textContent=v[1];document.getElementById('desc').textContent=v[2];
+  dlg.classList.remove('open');
+}
+function renderAll(){renderOverview();renderTx()}
+addEventListener('hashchange',route);
+renderAll();route();
+}
+</script>
+</body>
+</html>
